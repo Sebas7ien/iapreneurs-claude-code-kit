@@ -1,12 +1,13 @@
-# STATUS — {Nom du projet}
+# STATUS — jarvis-anglais
 
 > Fichier maintenu UNIQUEMENT par `/close`. Ne pas éditer à la main.
 
 <!-- close:active -->
-**Dernière étape** : (aucune — projet neuf, lance `/start`)
-**Prochaine étape recommandée** : `/start`
-**Dernier commit reflété** : (aucun — projet neuf)
+**Dernière étape** : `/brainstorm` — `docs/brainstorms/2026-10-06-assistant-vocal-macos.md` (2026-10-06)
+**Prochaine étape recommandée** : `/architect docs/brainstorms/2026-10-06-assistant-vocal-macos.md`
+**Dernier commit reflété** : c653b52
 
 ## Historique récent
-(vide)
+- 2026-10-06 — `/brainstorm` : brief assistant vocal macOS bilingue FR/EN (Ollama + OpenRouter)
+- 2026-10-06 — `/start` : cadrage projet (webapp par défaut, n8n non utilisé)
 <!-- /close:active -->
