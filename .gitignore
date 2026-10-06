@@ -45,3 +45,7 @@ Thumbs.db
 
 # Worktrees créés par les agents Claude Code (isolation des sessions parallèles)
 .claude/worktrees/
+
+# SwiftPM
+.build/
+*.app

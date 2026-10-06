@@ -7,37 +7,55 @@
 ## Arborescence
 
 <!-- architect:directories -->
-{Rempli par /architect Étape 6.5 — arbo des dossiers principaux + à quoi sert chacun}
+- `Sources/Jarvis/` — exécutable : app menu bar SwiftUI, point d'entrée, câblage
+- `Sources/JarvisCore/` — bibliothèque testable : routeur local/cloud, détection de langue, garde-fou de confirmation
+- `Tests/JarvisCoreTests/` — tests XCTest de JarvisCore
+- `scripts/` — scripts du kit ; le script de build `.app` / `.pkg` viendra en Phase 5
+- `docs/`, `memory/`, `templates/` — kit de travail (PRD, plans, brainstorms, ADR)
 <!-- /architect:directories -->
 
 ## Patterns clés
 
 <!-- architect:patterns -->
-{Rempli par /architect Étape 6.5 — 3-5 patterns d'architecture du projet (ex : "vertical slice par feature", "RSC pour les pages, Server Actions pour les mutations", "workflows n8n versionnés en .workflow.ts")}
+- Logique métier dans `JarvisCore` (sans UI, testable) ; `Jarvis` ne fait que du câblage et de l'UI
+- Pipeline voix : wake word (VAD + STT) → STT → routeur d'intentions → LLM (Ollama ou OpenRouter) → TTS
+- Toute action sensible passe par le garde-fou de confirmation vocale (aucune exécution directe)
+- Secrets uniquement dans le Keychain macOS ; aucun accès réseau sauf Ollama local et OpenRouter
 <!-- /architect:patterns -->
 
 ## Tests
 
 <!-- architect:tests -->
-{Rempli par /architect Étape 6.5 — où vivent les tests, comment les lancer, convention de nommage}
+- Tests XCTest dans `Tests/JarvisCoreTests/`, un fichier `{Type}Tests.swift` par type testé
+- Lancer : `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test`
+  (Xcode.app est installé mais non sélectionné ; les Command Line Tools seuls n'ont ni XCTest ni Testing)
+- Pas de Playwright : projet natif, vérification manuelle des parcours voix
 <!-- /architect:tests -->
 
 ## Conventions d'arborescence
 
 <!-- architect:conventions -->
-{Rempli par /architect Étape 6.5 — règles de naming (kebab-case fichiers, etc.), placement (ex : helpers dans `lib/`, types dans `types/`)}
+- Types et fichiers Swift en PascalCase, un type principal par fichier (`LanguageDetector.swift`)
+- Cible macOS 14 minimum (`.macOS(.v14)`) ; Swift 6 (tools-version 6.0)
+- Code, commentaires et commits en anglais
 <!-- /architect:conventions -->
 
 ## Intégrations externes
 
 <!-- structure:integrations -->
-_(Maintenu par /architect Étape 6.5 + /evoluer Étape 5g. Liste des services tiers branchés : APIs, BDD, MCP, webhooks. Vide à l'init.)_
+- Ollama (LLM local, HTTP `localhost:11434`) — prévu Phase 1
+- WhisperKit (STT local) — prévu Phase 1, dépendance à valider avant installation
+- OpenRouter (LLM cloud, Perplexity Sonar) — prévu Phase 3, clé dans le Keychain
+- EventKit (agenda), NSWorkspace / AppleScript (ouvrir des apps) — prévu Phase 2
 <!-- /structure:integrations -->
 
 ## Fichiers clés
 
 <!-- structure:key-files -->
-_(Maintenu par /architect Étape 6.5 + /evoluer Étape 5g. Pointeurs vers les fichiers critiques pour l'agent : entrées principales, configs, schémas BDD.)_
+- `Package.swift` — définition du package (cibles Jarvis, JarvisCore, JarvisCoreTests)
+- `Sources/Jarvis/main.swift` — point d'entrée (placeholder)
+- `Sources/JarvisCore/JarvisCore.swift` — placeholder de la bibliothèque
+- `PRD.md` — périmètre et phases ; `memory/decisions.md` — ADR-001
 <!-- /structure:key-files -->
 
 ## Évolutions livrées (résumé)
