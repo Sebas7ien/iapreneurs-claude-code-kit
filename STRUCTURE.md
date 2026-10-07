@@ -10,7 +10,7 @@
 - `Sources/Jarvis/` — exécutable : app menu bar SwiftUI, point d'entrée, câblage
 - `Sources/JarvisCore/` — bibliothèque testable : routeur local/cloud, détection de langue, garde-fou de confirmation
 - `Tests/JarvisCoreTests/` — tests XCTest de JarvisCore
-- `scripts/` — scripts du kit ; le script de build `.app` / `.pkg` viendra en Phase 5
+- `scripts/` — scripts du kit + packaging : `build-app.sh` (`dist/Jarvis.app`, signature ad-hoc), `build-pkg.sh` (`dist/Jarvis-<version>.pkg`), `make-icon.swift` (`AppIcon.icns`)
 - `docs/`, `memory/`, `templates/` — kit de travail (PRD, plans, brainstorms, ADR)
 <!-- /architect:directories -->
 
@@ -56,6 +56,7 @@
 - `Sources/Jarvis/main.swift` — point d'entrée (placeholder)
 - `Sources/JarvisCore/JarvisCore.swift` — placeholder de la bibliothèque
 - `Sources/JarvisCore/Action.swift` — protocole `Action` + `ActionRegistry` ; actions : `OpenAppAction`, `TodayAgendaAction`, `WebSearchAction`
+- `Sources/JarvisCore/LaunchAtLogin.swift` — `LoginItemService` + `LaunchAtLogin` (logique du toggle « Lancer à la connexion », `SMAppService` côté `Sources/Jarvis/`)
 - `Sources/JarvisCore/SecretStore.swift` — `SecretStore` + `KeychainSecretStore` ; `OpenRouterClient.swift` — client Sonar
 - `Sources/JarvisCore/PracticeMode.swift` — `PracticeCommand` (entrée/sortie du mode par la voix), `PracticePrompt`, `EnglishLevel` ; `ConversationHistory.swift` — fenêtre de 10 tours en RAM, expire après 5 min
 - `Sources/JarvisCore/PracticeSettings.swift`, `OllamaSettings.swift` — réglages `UserDefaults` (niveau, voix FR/EN, modèle Ollama) ; `AssistantError.swift` — erreurs parlées FR/EN + ligne « Dernière erreur » du menu

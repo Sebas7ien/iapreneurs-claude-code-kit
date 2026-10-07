@@ -3,14 +3,14 @@
 > Fichier maintenu UNIQUEMENT par `/close`. Ne pas éditer à la main.
 
 <!-- close:active -->
-**Dernière étape** : `/plan` — Phase 5 découpée en 7 tâches (`docs/plans/phase-5-plan.md`) (2026-10-07)
-**Prochaine étape recommandée** : `/execute docs/plans/phase-5-plan.md` (packaging `.pkg`)
-**Dernier commit reflété** : 29f1c41
+**Dernière étape** : `/close` — Phase 5 clôturée (packaging `.pkg`) (2026-10-07)
+**Prochaine étape recommandée** : `/livrer` (dernière phase du PRD, projet jamais livré)
+**Dernier commit reflété** : 88962e7
 
 ## Historique récent
+- 2026-10-07 — `/close` : Phase 5 clôturée (Jarvis.app, .pkg, lancement à la connexion, icônes, README)
+- 2026-10-07 — `/validate` : Phase 5 ✅ OK (126 tests ; installation propre déclarée par l'utilisateur)
+- 2026-10-07 — `/execute` : 7 tâches de la Phase 5 cochées, bench dans `phase-5-bench.md`
 - 2026-10-07 — `/plan` : Phase 5 découpée en 7 tâches (packaging .pkg)
 - 2026-10-07 — `/close` : Phase 4 clôturée (mode apprentissage, historique RAM, réglages menu, erreurs parlées, banc FR/EN 39/40)
-- 2026-10-07 — `/validate` : Phase 4 ⚠️ Partiel accepté (122 tests ; écoute active avec « Jarvis » non validée)
-- 2026-10-07 — `/execute` : 7 tâches de la Phase 4 cochées, bancs dans `phase-4-bench.md`
-- 2026-10-07 — `/plan` : Phase 4 découpée en 7 tâches
 <!-- /close:active -->

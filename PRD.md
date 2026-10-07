@@ -70,7 +70,8 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - **Phase 4 — Apprentissage de l'anglais + polish** ✅ Terminée le 2026-10-07 : mode apprentissage (commande vocale,
   1 correction max), historique en RAM, réglages (modèle, voix, niveau), erreurs parlées FR/EN, banc FR/EN 39/40.
   Réserve : « Jarvis » est souvent mal transcrit par Whisper (écoute active à retravailler), voix anglaise à améliorer.
-- **Phase 5 — Packaging** : `.pkg` vers /Applications, test d'installation propre.
+- **Phase 5 — Packaging** ✅ Terminée le 2026-10-07 : `Jarvis.app` signée ad-hoc, `.pkg` vers /Applications, « Lancer à la connexion »,
+  icônes, README d'installation. Réserve : test d'installation propre déclaré par l'utilisateur, non observé par Claude.
 
 ## 8. Risks & Mitigations
 

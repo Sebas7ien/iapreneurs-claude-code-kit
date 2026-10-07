@@ -1,3 +1,16 @@
+# Jarvis — installation
+
+Assistant vocal de bureau FR/EN pour macOS (app de barre de menus, usage perso).
+
+1. **Build** : `scripts/build-pkg.sh` produit `dist/Jarvis-<version>.pkg` (Xcode requis ; signature ad-hoc, non notarisé).
+2. **Installer** : double-clic sur le `.pkg`, ou `sudo installer -pkg dist/Jarvis-*.pkg -target /`. L'app arrive dans `/Applications/Jarvis.app`.
+3. **Gatekeeper** : au premier lancement, clic droit sur Jarvis.app > Ouvrir, ou `xattr -dr com.apple.quarantine /Applications/Jarvis.app`.
+4. **Permissions** : accepter Microphone, puis Calendrier / Rappels à la première demande. Un rebuild peut les redemander (signature ad-hoc).
+5. **Premier lancement** : le modèle Whisper est téléchargé une fois (patienter avant que « Jarvis » réponde). Ollama doit tourner en local.
+6. **Optionnel** : menu > « Lancer à la connexion », et clé OpenRouter pour la recherche web.
+
+---
+
 # IAPreneurs Claude Code Kit
 
 > **Framework guidé Claude Code pour débutants**, du démarrage au scaling. Supporte 3 cas d'usage : **site vitrine**, **web app SaaS**, **automatisation n8n**. Tape `/start` après le clone, suis le guide piloté, et tu attaques ton premier projet en 5 minutes.

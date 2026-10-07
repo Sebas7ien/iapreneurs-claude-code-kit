@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import JarvisCore
+import ServiceManagement
 import SwiftUI
 
 @MainActor
@@ -298,8 +299,8 @@ final class AssistantModel {
 extension AssistantState {
     var symbolName: String {
         switch self {
-        case .idle: "mic.slash"
-        case .listening: "mic.fill"
+        case .idle: "moon.zzz"
+        case .listening: "waveform"
         case .thinking: "ellipsis.circle"
         case .speaking: "speaker.wave.2.fill"
         }
@@ -386,6 +387,29 @@ struct OpenRouterKeyView: View {
     private func refresh() { hasKey = store.exists(KeychainSecretStore.openRouterAccount) }
 }
 
+/// Menu item to start Jarvis at login, backed by `SMAppService.mainApp`.
+/// Only works from the installed .app bundle, not the bare `swift run` binary.
+struct SystemLoginItem: LoginItemService {
+    var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+    func register() throws { try SMAppService.mainApp.register() }
+    func unregister() throws { try SMAppService.mainApp.unregister() }
+}
+
+struct LaunchAtLoginView: View {
+    private let login = LaunchAtLogin(service: SystemLoginItem())
+    @State private var isEnabled = false
+
+    var body: some View {
+        Toggle("Lancer à la connexion", isOn: Binding(
+            get: { isEnabled },
+            set: { _ in
+                do { try login.toggle() } catch { print("Launch at login failed: \(error.localizedDescription)") }
+                isEnabled = login.isEnabled
+            }))
+        .onAppear { isEnabled = login.isEnabled }
+    }
+}
+
 @main
 struct JarvisApp: App {
     @State private var model = AssistantModel()
@@ -409,6 +433,7 @@ struct JarvisApp: App {
             Divider()
             OpenRouterKeyView()
             Divider()
+            LaunchAtLoginView()
             Button("Quitter") { NSApplication.shared.terminate(nil) }
         }
     }
