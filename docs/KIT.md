@@ -407,3 +407,54 @@ Si deux évolutions le même jour ont le même slug : `SPEC-{date}-{slug}-02.md`
 - `memory/README.md` — système mémoire persistante (learnings / topics / decisions)
 - `.claude/skills/{skill}/SKILL.md` — détail d'un skill spécifique
 - `examples/` — 3 exemples remplis (site, webapp, automation)
+
+---
+
+> Sections déplacées depuis `CLAUDE.md` (cap de 200 lignes).
+
+## Glossaire
+
+Quatre mots reviennent sans cesse dans ce kit :
+
+- **Phase** — palier macro du projet, défini dans `PRD.md` (ex : "Phase 1 — Formulaire public + stockage Supabase"). Contient plusieurs tâches. Marquée `✅ Terminée` par `/close` une fois validée.
+- **Tâche** — étape concrète et vérifiable d'une phase, listée dans `phase-N-plan.md`. Cochée `[x]` par `/execute` au fil de l'eau.
+- **Critère "Fait quand"** — définition de done d'une tâche, écrite avant de commencer. Sans ce critère, tu ne sais pas quand t'arrêter.
+- **Critères de succès** — définition de done d'une phase entière. Vérifiés par `/validate`.
+
+## Où vivent les fichiers
+
+Le kit applique une convention simple pour rester rangé :
+
+**À la racine du projet** (fichiers meta + config, peu nombreux) :
+- `PRD.md` (écrit par `/architect`)
+- `CLAUDE.md`, `MEMORY.md`, `STRUCTURE.md` (meta, contiennent des ancres lues par les skills)
+- `DESIGN.md` (écrit par `/design` — reste racine pour compat plugin `frontend-design`)
+- `.env`, `.env.example`, `.gitignore`, `.mcp.json` (config)
+- `README.md`, `LICENSE`
+
+**Sous `docs/{sous-dossier}/`** (outputs des skills, peuvent être nombreux) :
+- `docs/plans/phase-N-plan.md` — écrits par `/plan` et `/evoluer`
+- `docs/brainstorms/{YYYY-MM-DD}-{sujet}.md` — écrits par `/brainstorm`
+
+**Inchangés** (infra Claude Code) :
+- `.claude/skills/`, `.claude/rules/`, `.claude/agents/`
+- `memory/learnings/`, `memory/topics/`, `memory/decisions.md`
+
+> **Compat projets pré-v2.1.0** : si tu as des plans en racine ou dans `plans/`, les skills consommateurs (`/prime`, `/execute`, `/validate`, `/challenge`, `/evoluer`, `/close`, `/start`) les lisent toujours en fallback. La migration manuelle vers `docs/plans/` n'est pas bloquante.
+
+## Comment ce CLAUDE.md est entretenu
+
+> **Note** : pour l'architecture détaillée du projet (arbo, patterns, tests), voir [`STRUCTURE.md`](STRUCTURE.md) — fichier séparé pour garder ce CLAUDE.md slim.
+
+Mini-table des sections automatiquement écrites :
+
+| Section | Écrite par | Quand |
+|---------|-----------|-------|
+| `## Identité` (+ `project_type`) | `/start` | À l'onboarding |
+| `## Stack` | `/architect` | Après validation stack |
+| `## Production` | `/livrer` | Après deploy + smoke test |
+| `STRUCTURE.md` (fichier séparé) | `/architect` Étape 6.5 | Après scaffold |
+
+Les sections `## Conventions`, `## Instructions`, `## Contexte métier` sont éditées par toi au fil de l'eau. Quand tu accumules > 20 lignes sur un seul domaine, déporte vers `.claude/rules/{domaine}.md` avec frontmatter `paths:` (voir `.claude/rules/README.md`).
+
+Détail complet (parcours, table skills, conditionnels, sous-agent, MCP install) : [`docs/KIT.md`](docs/KIT.md).
