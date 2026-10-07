@@ -3,8 +3,14 @@ import Security
 
 public protocol SecretStore: Sendable {
     func get(_ account: String) -> String?
+    /// Whether a secret is stored, without reading its value.
+    func exists(_ account: String) -> Bool
     func set(_ value: String, for account: String) throws
     func delete(_ account: String) throws
+}
+
+public extension SecretStore {
+    func exists(_ account: String) -> Bool { get(account) != nil }
 }
 
 public struct SecretStoreError: Error, LocalizedError, Equatable {
@@ -34,6 +40,14 @@ public struct KeychainSecretStore: SecretStore {
         var item: CFTypeRef?
         guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
         return String(data: data, encoding: .utf8)
+    }
+
+    /// Attributes-only lookup: unlike `get`, it never triggers the Keychain password prompt.
+    public func exists(_ account: String) -> Bool {
+        var q = query(account)
+        q[kSecReturnAttributes as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        return SecItemCopyMatching(q as CFDictionary, nil) == errSecSuccess
     }
 
     public func set(_ value: String, for account: String) throws {

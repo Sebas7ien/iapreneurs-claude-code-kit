@@ -127,7 +127,10 @@ public struct OllamaClient: Sendable {
     }
 
     /// Streams text fragments and tool calls; with `tools` empty, behaves as plain conversation.
-    public func events(messages: [ChatMessage], tools: [ToolDefinition]) -> AsyncThrowingStream<ChatEvent, Error> {
+    /// `system` overrides the default system prompt (e.g. for practice mode).
+    public func events(
+        messages: [ChatMessage], tools: [ToolDefinition], system: String = OllamaClient.systemPrompt
+    ) -> AsyncThrowingStream<ChatEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
@@ -137,7 +140,7 @@ public struct OllamaClient: Sendable {
                     request.httpBody = try JSONEncoder().encode(
                         RequestBody(
                             model: model, think: think,
-                            messages: [ChatMessage(role: "system", content: Self.systemPrompt)] + messages,
+                            messages: [ChatMessage(role: "system", content: system)] + messages,
                             tools: tools.isEmpty ? nil : tools.map(WireTool.init)
                         )
                     )

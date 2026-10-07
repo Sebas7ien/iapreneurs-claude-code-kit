@@ -36,4 +36,25 @@ final class VoiceSelectorTests: XCTestCase {
         XCTAssertEqual(VoiceSelector.select(language: "fr", from: only)?.identifier,
                        "com.apple.voice.compact.fr-CA.Amelie")
     }
+
+    func testPreferredVoiceWinsWhenItMatchesTheLanguage() {
+        XCTAssertEqual(
+            VoiceSelector.select(language: "en", from: voices, preferred: "com.apple.voice.compact.en-GB.Daniel")?.identifier,
+            "com.apple.voice.compact.en-GB.Daniel")
+    }
+
+    func testPreferredVoiceOfAnotherLanguageOrUnknownIsIgnored() {
+        XCTAssertEqual(
+            VoiceSelector.select(language: "en", from: voices, preferred: "com.apple.voice.enhanced.fr-FR.Audrey")?.identifier,
+            "com.apple.voice.compact.en-US.Samantha")
+        XCTAssertEqual(
+            VoiceSelector.select(language: "fr", from: voices, preferred: "gone")?.identifier,
+            "com.apple.voice.enhanced.fr-FR.Audrey")
+    }
+
+    func testCandidatesAreRankedAndExcludeNovelty() {
+        let ids = VoiceSelector.candidates(language: "en", from: voices).map(\.identifier)
+        XCTAssertEqual(ids.first, "com.apple.voice.compact.en-US.Samantha")
+        XCTAssertEqual(ids.count, 3)
+    }
 }

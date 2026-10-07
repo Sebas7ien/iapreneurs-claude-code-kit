@@ -16,9 +16,10 @@ public final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         stop()
         let utterance = AVSpeechUtterance(string: text)
         let candidates = AVSpeechSynthesisVoice.speechVoices().map {
-            VoiceCandidate(identifier: $0.identifier, language: $0.language, quality: $0.quality.rawValue)
+            VoiceCandidate(identifier: $0.identifier, language: $0.language, quality: $0.quality.rawValue, name: $0.name)
         }
-        if let choice = VoiceSelector.select(language: language, from: candidates) {
+        let preferred = PracticeSettings.voiceIdentifier(language: language)
+        if let choice = VoiceSelector.select(language: language, from: candidates, preferred: preferred) {
             utterance.voice = AVSpeechSynthesisVoice(identifier: choice.identifier)
         }
         await withCheckedContinuation { continuation in

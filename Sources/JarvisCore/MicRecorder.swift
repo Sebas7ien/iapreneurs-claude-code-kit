@@ -17,6 +17,10 @@ public final class MicRecorder: @unchecked Sendable {
         await AVCaptureDevice.requestAccess(for: .audio)
     }
 
+    public static var isAuthorized: Bool {
+        AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+    }
+
     /// `keepSamples: false` is for continuous listening: chunks go to `onChunk` only.
     public func start(keepSamples: Bool = true) throws {
         lock.withLock { samples.removeAll(); self.keepSamples = keepSamples }

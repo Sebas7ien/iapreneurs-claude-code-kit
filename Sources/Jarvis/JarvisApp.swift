@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import JarvisCore
 import SwiftUI
 
@@ -10,6 +11,20 @@ final class AssistantModel {
     private let recorder = MicRecorder()
     private let transcriber = Transcriber()
     private let speaker = Speaker()
+    /// Last failure shown in the menu; spoken in the language of the last thing heard.
+    private(set) var lastError: String?
+    private var lastLanguage = "fr"
+
+    /// Reports a failure out loud and in the menu. Walks the state machine to `speaking`, so the caller must `finishTurn()`.
+    private func announce(_ error: AssistantError, language: String? = nil) async {
+        print("error: \(error)")
+        lastError = error.menuText
+        wakeListener?.setPaused(true)
+        for step in [AssistantState.listening, .thinking, .speaking] where machine.state.canTransition(to: step) {
+            transition(to: step)
+        }
+        await speaker.speak(error.spoken(language: language ?? lastLanguage), language: language ?? lastLanguage)
+    }
 
     /// Manual path: transcribe the captured samples, then answer.
     private func runTurn(samples: [Float]) async {
@@ -23,10 +38,12 @@ final class AssistantModel {
         do {
             let heard = try await transcriber.transcribe(samples)
             print(String(format: "+%.2fs STT [%@] %@", Date().timeIntervalSince(t0), heard.language, heard.text))
+            lastLanguage = heard.language
             guard !heard.text.isEmpty else { return }
             await respond(to: heard.text, language: heard.language, t0: t0)
         } catch {
             print("Turn failed: \(error)")
+            await announce(.sttFailed)
         }
     }
 
@@ -54,17 +71,40 @@ final class AssistantModel {
         }
     }
 
+    // MARK: Practice mode
+
+    /// English practice: replies in English with a level-adapted prompt, no tools, English voice.
+    private(set) var isPracticing = false
+    private var history = ConversationHistory()
+
+    /// Handles the spoken enter/exit commands; returns true when `text` was one (and was announced).
+    private func handlePracticeCommand(_ text: String, language: String) async -> Bool {
+        guard let intent = PracticeCommand.detect(text), (intent == .start) != isPracticing else { return false }
+        isPracticing = intent == .start
+        history.clear()  // a tutoring conversation and a normal one should not share context
+        print("practice mode: \(isPracticing ? "on" : "off")")
+        transition(to: .speaking)
+        await speaker.speak(PracticeCommand.announcement(for: intent, language: language), language: isPracticing ? "en" : language)
+        return true
+    }
+
     /// Ollama (streamed, with tools) → speak sentence by sentence; tool calls run an action and speak its result.
-    private func respond(to text: String, language: String, t0: Date) async {
+    private func respond(to text: String, language heardLanguage: String, t0: Date) async {
         func elapsed() -> String { String(format: "+%.2fs", Date().timeIntervalSince(t0)) }
+        if await handlePracticeCommand(text, language: heardLanguage) { return }
+        let language = isPracticing ? "en" : heardLanguage
         let client = OllamaClient(model: OllamaSettings.model())
+        let system = isPracticing ? PracticePrompt.system(level: PracticeSettings.level()) : OllamaClient.systemPrompt
+        let tools = isPracticing ? [] : registry.tools
+        let messages = history.messages() + [ChatMessage(role: "user", content: text)]
         let (sentences, continuation) = AsyncStream<String>.makeStream()
-        let producer = Task {
+        let producer = Task { () -> AssistantError? in
+            var failure: AssistantError?
             var chunker = SentenceChunker()
             var firstToken = true
             var toolCalls: [(name: String, arguments: [String: JSONValue])] = []
             do {
-                for try await event in client.events(messages: [ChatMessage(role: "user", content: text)], tools: registry.tools) {
+                for try await event in client.events(messages: messages, tools: tools, system: system) {
                     switch event {
                     case .text(let fragment):
                         if firstToken { print("\(elapsed()) LLM first token"); firstToken = false }
@@ -87,11 +127,17 @@ final class AssistantModel {
                 }
             } catch {
                 print("\(elapsed()) LLM error: \(error.localizedDescription)")
+                let assistantError = AssistantError(answering: error)
+                failure = assistantError
+                continuation.yield(assistantError.spoken(language: language))
             }
             continuation.finish()
+            return failure
         }
         var spokeFirst = false
+        var spoken: [String] = []
         for await sentence in sentences {
+            spoken.append(sentence)
             if !spokeFirst {
                 transition(to: .speaking)
                 print("\(elapsed()) SPEECH START (first sentence ready): \(sentence)")
@@ -100,8 +146,14 @@ final class AssistantModel {
                 print("\(elapsed()) speak: \(sentence)")
             }
             await speaker.speak(sentence, language: language)
+            print("\(elapsed()) speak finished")
         }
-        _ = await producer.value
+        if let failure = await producer.value {
+            lastError = failure.menuText
+            print("\(elapsed()) turn failed: \(failure)")
+            return
+        }
+        if !spoken.isEmpty { history.record(user: text, assistant: spoken.joined(separator: " ")) }
         print("\(elapsed()) turn done")
     }
 
@@ -129,6 +181,7 @@ final class AssistantModel {
             try listener.start()
         } catch {
             print("Wake listening failed: \(error)")
+            Task { await announce(.micDenied); finishTurn() }
             return
         }
         wakeListener = listener
@@ -146,6 +199,7 @@ final class AssistantModel {
                 let levels = MicRecorder.levels(of: utterance)
                 print(String(format: "wake: heard [%@] %@ (%.1fs audio, rms=%.4f peak=%.3f, stt %.2fs)", heard.language, heard.text,
                              MicRecorder.duration(of: utterance), levels.rms, levels.peak, Date().timeIntervalSince(t0)))
+                lastLanguage = heard.language
                 var command = heard.text
                 if awaitingCommand {
                     awaitingCommand = false
@@ -166,6 +220,8 @@ final class AssistantModel {
                 await respond(to: command, language: heard.language, t0: t0)
             } catch {
                 print("wake: transcription failed: \(error)")
+                await announce(.sttFailed)
+                finishTurn()
             }
         }
     }
@@ -183,22 +239,28 @@ final class AssistantModel {
 
     init() {
         Task {
-            await requestMicAccess()
+            if await !requestMicAccess() {
+                await announce(.micDenied)
+                finishTurn()
+            }
             print("Loading STT model (first run downloads it)...")
             do {
                 try await transcriber.prepare()
                 print("STT model ready")
             } catch {
                 print("STT model failed: \(error)")
+                await announce(.sttFailed)
+                finishTurn()
             }
         }
     }
 
     var isRecording: Bool { state == .listening && !isWakeListening }
 
-    func requestMicAccess() async {
+    func requestMicAccess() async -> Bool {
         let granted = await MicRecorder.requestAccess()
         print("Micro access granted: \(granted)")
+        return granted
     }
 
     func toggleRecording() {
@@ -215,6 +277,7 @@ final class AssistantModel {
                 transition(to: .listening)
             } catch {
                 print("Recording failed: \(error)")
+                if !MicRecorder.isAuthorized { Task { await announce(.micDenied); finishTurn() } }
             }
         }
     }
@@ -239,6 +302,42 @@ extension AssistantState {
         case .listening: "mic.fill"
         case .thinking: "ellipsis.circle"
         case .speaking: "speaker.wave.2.fill"
+        }
+    }
+}
+
+/// Menu section for the settings read again at each turn: Ollama model, FR/EN voices, English level.
+/// `@AppStorage` writes to the same `UserDefaults.standard` keys the core settings read.
+struct SettingsMenuView: View {
+    @AppStorage(OllamaSettings.modelKey) private var model = OllamaSettings.defaultModel
+    @AppStorage(PracticeSettings.levelKey) private var level = PracticeSettings.defaultLevel.rawValue
+    @AppStorage(PracticeSettings.voiceKey(language: "fr")) private var frVoice = ""
+    @AppStorage(PracticeSettings.voiceKey(language: "en")) private var enVoice = ""
+    @State private var models: [String] = []
+    @State private var voices: [VoiceCandidate] = []
+
+    var body: some View {
+        Picker("Modèle Ollama", selection: $model) {
+            ForEach(models.contains(model) ? models : [model] + models, id: \.self) { Text($0).tag($0) }
+        }
+        Picker("Voix française", selection: $frVoice) { voiceOptions(language: "fr") }
+        Picker("Voix anglaise", selection: $enVoice) { voiceOptions(language: "en") }
+        Picker("Niveau d'anglais", selection: $level) {
+            ForEach(EnglishLevel.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) }
+        }
+        .onAppear {
+            voices = AVSpeechSynthesisVoice.speechVoices().map {
+                VoiceCandidate(identifier: $0.identifier, language: $0.language, quality: $0.quality.rawValue, name: $0.name)
+            }
+            Task { models = await OllamaSettings.installedModels() }
+        }
+    }
+
+    @ViewBuilder
+    private func voiceOptions(language: String) -> some View {
+        Text("Automatique").tag("")
+        ForEach(VoiceSelector.candidates(language: language, from: voices), id: \.identifier) {
+            Text("\($0.name) (\($0.language))").tag($0.identifier)
         }
     }
 }
@@ -284,7 +383,7 @@ struct OpenRouterKeyView: View {
         }
     }
 
-    private func refresh() { hasKey = store.get(KeychainSecretStore.openRouterAccount) != nil }
+    private func refresh() { hasKey = store.exists(KeychainSecretStore.openRouterAccount) }
 }
 
 @main
@@ -299,10 +398,14 @@ struct JarvisApp: App {
     var body: some Scene {
         MenuBarExtra("Jarvis", systemImage: model.state.symbolName) {
             Text("État : \(model.state.rawValue)")
+            if model.isPracticing { Text("Mode apprentissage : actif") }
+            if let error = model.lastError { Text("Dernière erreur : \(error)") }
             Button(model.isWakeListening ? "Arrêter l'écoute active" : "Écoute active (« Jarvis »)") { model.toggleWakeListening() }
             Button(model.isRecording ? "Arrêter l'enregistrement" : "Enregistrer") { model.toggleRecording() }
             Button("Tester les voix") { Task { await model.testVoices() } }
             Button("Simuler") { Task { await model.simulate() } }
+            Divider()
+            SettingsMenuView()
             Divider()
             OpenRouterKeyView()
             Divider()

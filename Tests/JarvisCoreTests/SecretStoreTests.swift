@@ -24,6 +24,16 @@ final class SecretStoreTests: XCTestCase {
         XCTAssertNoThrow(try store.delete("k"))
     }
 
+    func testKeychainExistsMatchesStoredState() throws {
+        let store = KeychainSecretStore(service: "com.jarvis-anglais.tests.\(UUID().uuidString)")
+        defer { try? store.delete("k") }
+        XCTAssertFalse(store.exists("k"))
+        try store.set("secret", for: "k")
+        XCTAssertTrue(store.exists("k"))
+        try store.delete("k")
+        XCTAssertFalse(store.exists("k"))
+    }
+
     func testInMemoryStore() throws {
         try exerciseRoundTrip(InMemorySecretStore())
     }

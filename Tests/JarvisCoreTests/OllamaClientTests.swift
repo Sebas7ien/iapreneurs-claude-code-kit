@@ -75,6 +75,26 @@ final class OllamaClientTests: XCTestCase {
         return out
     }
 
+    func testCustomSystemPromptReplacesDefault() async throws {
+        nonisolated(unsafe) var sentMessages: [[String: String]] = []
+        MockURLProtocol.handler = { request in
+            let stream = request.httpBodyStream!
+            stream.open()
+            var data = Data()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let n = stream.read(&buffer, maxLength: buffer.count)
+                if n <= 0 { break }
+                data.append(buffer, count: n)
+            }
+            sentMessages = (try JSONSerialization.jsonObject(with: data) as! [String: Any])["messages"] as! [[String: String]]
+            return (self.response(request), Data("{\"message\":{\"role\":\"assistant\",\"content\":\"ok\"},\"done\":true}\n".utf8))
+        }
+        let history = [ChatMessage(role: "user", content: "a"), ChatMessage(role: "assistant", content: "b")]
+        for try await _ in makeClient().events(messages: history + [ChatMessage(role: "user", content: "c")], tools: [], system: "PRACTICE") {}
+        XCTAssertEqual(sentMessages.map { $0["content"] }, ["PRACTICE", "a", "b", "c"])
+    }
+
     func testToolCallIsEmittedAndToolsAreSent() async throws {
         nonisolated(unsafe) var sentTools: [[String: Any]]?
         MockURLProtocol.handler = { request in

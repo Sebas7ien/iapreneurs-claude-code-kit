@@ -18,10 +18,10 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 
 ### Core
 - [x] Écoute active : wake word « Jarvis » (VAD + STT local), réponse vocale
-- [ ] Conversation fluide FR/EN avec détection automatique de la langue
+- [x] Conversation fluide FR/EN avec détection automatique de la langue
 - [x] Ouvrir des applications à la voix
 - [x] Résumé des tâches/événements du jour (agenda)
-- [ ] Mode apprentissage de l'anglais (conversation, corrections orales)
+- [x] Mode apprentissage de l'anglais (conversation, corrections orales)
 - [x] Recherche via LLM cloud (OpenRouter, Perplexity Sonar)
 
 ### Technique
@@ -67,8 +67,9 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
   garde-fou de confirmation vocale.
 - **Phase 3 — Cloud hybride** ✅ Terminée le 2026-10-07 : OpenRouter, outil `web_search` (le LLM local route),
   recherche Sonar, clé dans le Keychain.
-- **Phase 4 — Apprentissage de l'anglais + polish** : mode conversation/corrections,
-  réglages (wake word, modèles), gestion d'erreurs.
+- **Phase 4 — Apprentissage de l'anglais + polish** ✅ Terminée le 2026-10-07 : mode apprentissage (commande vocale,
+  1 correction max), historique en RAM, réglages (modèle, voix, niveau), erreurs parlées FR/EN, banc FR/EN 39/40.
+  Réserve : « Jarvis » est souvent mal transcrit par Whisper (écoute active à retravailler), voix anglaise à améliorer.
 - **Phase 5 — Packaging** : `.pkg` vers /Applications, test d'installation propre.
 
 ## 8. Risks & Mitigations

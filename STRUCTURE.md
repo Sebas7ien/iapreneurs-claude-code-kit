@@ -43,7 +43,7 @@
 ## Intégrations externes
 
 <!-- structure:integrations -->
-- Ollama (LLM local, HTTP `localhost:11434`) — prévu Phase 1
+- Ollama (LLM local, HTTP `localhost:11434`) — livré ; `GET /api/tags` pour lister les modèles du menu
 - WhisperKit (STT local) — prévu Phase 1, dépendance à valider avant installation
 - OpenRouter (LLM cloud, `perplexity/sonar`, outil `web_search`) — livré Phase 3 ; clé dans le Keychain (`KeychainSecretStore`), saisie via le menu
 - EventKit (agenda), NSWorkspace / AppleScript (ouvrir des apps) — prévu Phase 2
@@ -57,6 +57,8 @@
 - `Sources/JarvisCore/JarvisCore.swift` — placeholder de la bibliothèque
 - `Sources/JarvisCore/Action.swift` — protocole `Action` + `ActionRegistry` ; actions : `OpenAppAction`, `TodayAgendaAction`, `WebSearchAction`
 - `Sources/JarvisCore/SecretStore.swift` — `SecretStore` + `KeychainSecretStore` ; `OpenRouterClient.swift` — client Sonar
+- `Sources/JarvisCore/PracticeMode.swift` — `PracticeCommand` (entrée/sortie du mode par la voix), `PracticePrompt`, `EnglishLevel` ; `ConversationHistory.swift` — fenêtre de 10 tours en RAM, expire après 5 min
+- `Sources/JarvisCore/PracticeSettings.swift`, `OllamaSettings.swift` — réglages `UserDefaults` (niveau, voix FR/EN, modèle Ollama) ; `AssistantError.swift` — erreurs parlées FR/EN + ligne « Dernière erreur » du menu
 - `docs/plans/phase-N-bench.md` — mesures par phase (latence, coût)
 - `PRD.md` — périmètre et phases ; `memory/decisions.md` — ADR-001
 <!-- /structure:key-files -->
