@@ -85,8 +85,10 @@ public struct OllamaClient: Sendable {
     public static let systemPrompt =
         "Réponds dans la langue de l'utilisateur (français ou anglais), de façon courte et orale, "
         + "sans markdown ni listes. "
-        + "Si l'utilisateur demande d'ouvrir une application ou son agenda du jour, appelle l'outil correspondant ; "
-        + "sinon réponds directement, sans outil."
+        + "Si l'utilisateur demande d'ouvrir une application ou son agenda du jour, appelle l'outil correspondant. "
+        + "Si la question porte sur des faits récents, l'actualité, la météo, des prix, des résultats ou tout ce qui se cherche sur le web, "
+        + "appelle web_search avec une requête autonome. "
+        + "Pour la conversation, les explications et les connaissances générales, réponds directement, sans outil."
 
     public let baseURL: URL
     public let model: String

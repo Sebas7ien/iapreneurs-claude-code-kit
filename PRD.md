@@ -22,13 +22,13 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - [x] Ouvrir des applications à la voix
 - [x] Résumé des tâches/événements du jour (agenda)
 - [ ] Mode apprentissage de l'anglais (conversation, corrections orales)
-- [ ] Recherche via LLM cloud (OpenRouter, Perplexity Sonar)
+- [x] Recherche via LLM cloud (OpenRouter, Perplexity Sonar)
 
 ### Technique
 - [x] App Swift/SwiftUI « menu bar » (icône d'état : écoute / réflexion / parle)
 - [x] STT local WhisperKit ; TTS voix système (AVSpeechSynthesizer)
-- [ ] LLM local Ollama (HTTP localhost) + routeur local/cloud selon l'intention
-- [ ] Clé OpenRouter dans le Keychain macOS
+- [x] LLM local Ollama (HTTP localhost) + routeur local/cloud selon l'intention
+- [x] Clé OpenRouter dans le Keychain macOS
 - [x] Permissions macOS gérées : Micro, Calendriers, Rappels (Automation non requise par NSWorkspace ; à ajouter si une action AppleScript arrive)
 - [ ] Package `.pkg` installant l'app dans /Applications
 
@@ -65,7 +65,8 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
   TTS système, FR/EN auto. Valide les hypothèses STT/latence/modèle Ollama sur ce Mac.
 - **Phase 2 — Actions Mac + confirmation** ✅ Terminée le 2026-10-07 : ouvrir des apps, agenda du jour, permissions,
   garde-fou de confirmation vocale.
-- **Phase 3 — Cloud hybride** : OpenRouter, routeur d'intentions, recherche Sonar, Keychain.
+- **Phase 3 — Cloud hybride** ✅ Terminée le 2026-10-07 : OpenRouter, outil `web_search` (le LLM local route),
+  recherche Sonar, clé dans le Keychain.
 - **Phase 4 — Apprentissage de l'anglais + polish** : mode conversation/corrections,
   réglages (wake word, modèles), gestion d'erreurs.
 - **Phase 5 — Packaging** : `.pkg` vers /Applications, test d'installation propre.

@@ -30,7 +30,7 @@ final class AssistantModel {
         }
     }
 
-    private let registry = ActionRegistry([OpenAppAction(), TodayAgendaAction()])
+    private let registry = ActionRegistry([OpenAppAction(), TodayAgendaAction(), WebSearchAction()])
 
     /// Spoken yes/no confirmation that listens through the wake pipeline (no wake word needed); nil without active listening.
     private func makeConfirmation(language: String) -> (@Sendable (String) async -> Bool)? {
@@ -76,6 +76,9 @@ final class AssistantModel {
                 }
                 if let rest = chunker.flush() { continuation.yield(rest) }
                 for call in toolCalls {
+                    if call.name == "web_search" {
+                        continuation.yield(language == "fr" ? "Je cherche sur le web." : "Let me search the web.")
+                    }
                     let result = await registry.execute(
                         name: call.name, arguments: call.arguments, language: language, confirm: makeConfirmation(language: language)
                     )
@@ -240,6 +243,50 @@ extension AssistantState {
     }
 }
 
+/// Menu section to store the OpenRouter key in the Keychain; the key is never displayed back.
+/// A native menu can't host text fields, so the key is typed in a small secure-field dialog.
+struct OpenRouterKeyView: View {
+    private let store: any SecretStore = KeychainSecretStore()
+    @State private var hasKey = false
+
+    var body: some View {
+        Text(hasKey ? "Clé OpenRouter : enregistrée" : "Clé OpenRouter : absente")
+        Button(hasKey ? "Remplacer la clé OpenRouter…" : "Saisir la clé OpenRouter…") {
+            promptForKey()
+            refresh()
+        }
+        Button("Effacer la clé") {
+            try? store.delete(KeychainSecretStore.openRouterAccount)
+            refresh()
+        }
+        .disabled(!hasKey)
+        .onAppear(perform: refresh)
+    }
+
+    private func promptForKey() {
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
+        field.placeholderString = "sk-or-…"
+        let alert = NSAlert()
+        alert.messageText = "Clé OpenRouter"
+        alert.informativeText = "Elle sera stockée dans le Keychain et jamais réaffichée."
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Enregistrer")
+        alert.addButton(withTitle: "Annuler")
+        alert.window.initialFirstResponder = field
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let key = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return }
+        do {
+            try store.set(key, for: KeychainSecretStore.openRouterAccount)
+        } catch {
+            print("OpenRouter key save failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func refresh() { hasKey = store.get(KeychainSecretStore.openRouterAccount) != nil }
+}
+
 @main
 struct JarvisApp: App {
     @State private var model = AssistantModel()
@@ -256,6 +303,8 @@ struct JarvisApp: App {
             Button(model.isRecording ? "Arrêter l'enregistrement" : "Enregistrer") { model.toggleRecording() }
             Button("Tester les voix") { Task { await model.testVoices() } }
             Button("Simuler") { Task { await model.simulate() } }
+            Divider()
+            OpenRouterKeyView()
             Divider()
             Button("Quitter") { NSApplication.shared.terminate(nil) }
         }

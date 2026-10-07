@@ -45,7 +45,7 @@
 <!-- structure:integrations -->
 - Ollama (LLM local, HTTP `localhost:11434`) — prévu Phase 1
 - WhisperKit (STT local) — prévu Phase 1, dépendance à valider avant installation
-- OpenRouter (LLM cloud, Perplexity Sonar) — prévu Phase 3, clé dans le Keychain
+- OpenRouter (LLM cloud, `perplexity/sonar`, outil `web_search`) — livré Phase 3 ; clé dans le Keychain (`KeychainSecretStore`), saisie via le menu
 - EventKit (agenda), NSWorkspace / AppleScript (ouvrir des apps) — prévu Phase 2
 <!-- /structure:integrations -->
 
@@ -55,6 +55,9 @@
 - `Package.swift` — définition du package (cibles Jarvis, JarvisCore, JarvisCoreTests)
 - `Sources/Jarvis/main.swift` — point d'entrée (placeholder)
 - `Sources/JarvisCore/JarvisCore.swift` — placeholder de la bibliothèque
+- `Sources/JarvisCore/Action.swift` — protocole `Action` + `ActionRegistry` ; actions : `OpenAppAction`, `TodayAgendaAction`, `WebSearchAction`
+- `Sources/JarvisCore/SecretStore.swift` — `SecretStore` + `KeychainSecretStore` ; `OpenRouterClient.swift` — client Sonar
+- `docs/plans/phase-N-bench.md` — mesures par phase (latence, coût)
 - `PRD.md` — périmètre et phases ; `memory/decisions.md` — ADR-001
 <!-- /structure:key-files -->
 
