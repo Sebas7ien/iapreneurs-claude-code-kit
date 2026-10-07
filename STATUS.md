@@ -5,7 +5,7 @@
 <!-- close:active -->
 **Dernière étape** : `/close` — Phase 4 clôturée (mode apprentissage de l'anglais, réglages, erreurs parlées) (2026-10-07)
 **Prochaine étape recommandée** : `/plan Phase 5` (packaging `.pkg`) ; avant, traiter la réserve : mot d'activation « Jarvis » mal transcrit et voix anglaise (`/evoluer` ou tâche dédiée)
-**Dernier commit reflété** : 8f88aa9
+**Dernier commit reflété** : aa15805
 
 ## Historique récent
 - 2026-10-07 — `/close` : Phase 4 clôturée (mode apprentissage, historique RAM, réglages menu, erreurs parlées, banc FR/EN 39/40)
