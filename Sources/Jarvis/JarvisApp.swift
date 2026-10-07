@@ -1,0 +1,225 @@
+import AppKit
+import JarvisCore
+import SwiftUI
+
+@MainActor
+@Observable
+final class AssistantModel {
+    private var machine = AssistantStateMachine()
+    var state: AssistantState { machine.state }
+    private let recorder = MicRecorder()
+    private let transcriber = Transcriber()
+    private let speaker = Speaker()
+
+    /// Manual path: transcribe the captured samples, then answer.
+    private func runTurn(samples: [Float]) async {
+        let t0 = Date()
+        defer { finishTurn() }
+        // Whisper hallucinates text ("Thank you.") on silence, so skip near-silent captures.
+        guard MicRecorder.levels(of: samples).peak >= 0.02 else {
+            print("Silence detected, skipping STT")
+            return
+        }
+        do {
+            let heard = try await transcriber.transcribe(samples)
+            print(String(format: "+%.2fs STT [%@] %@", Date().timeIntervalSince(t0), heard.language, heard.text))
+            guard !heard.text.isEmpty else { return }
+            await respond(to: heard.text, language: heard.language, t0: t0)
+        } catch {
+            print("Turn failed: \(error)")
+        }
+    }
+
+    /// Ollama (streamed) → speak sentence by sentence.
+    private func respond(to text: String, language: String, t0: Date) async {
+        func elapsed() -> String { String(format: "+%.2fs", Date().timeIntervalSince(t0)) }
+        let client = OllamaClient(model: OllamaSettings.model())
+        let (sentences, continuation) = AsyncStream<String>.makeStream()
+        let producer = Task {
+            var chunker = SentenceChunker()
+            var firstToken = true
+            do {
+                for try await fragment in client.stream(messages: [ChatMessage(role: "user", content: text)]) {
+                    if firstToken { print("\(elapsed()) LLM first token"); firstToken = false }
+                    chunker.feed(fragment).forEach { continuation.yield($0) }
+                }
+            } catch {
+                print("\(elapsed()) LLM error: \(error.localizedDescription)")
+            }
+            if let rest = chunker.flush() { continuation.yield(rest) }
+            continuation.finish()
+        }
+        var spokeFirst = false
+        for await sentence in sentences {
+            if !spokeFirst {
+                transition(to: .speaking)
+                print("\(elapsed()) SPEECH START (first sentence ready): \(sentence)")
+                spokeFirst = true
+            } else {
+                print("\(elapsed()) speak: \(sentence)")
+            }
+            await speaker.speak(sentence, language: language)
+        }
+        _ = await producer.value
+        print("\(elapsed()) turn done")
+    }
+
+    private func finishTurn() {
+        transition(to: .idle)
+        wakeListener?.setPaused(false)
+    }
+
+    // MARK: Wake word
+
+    private let matcher = WakeWordMatcher()
+    private var wakeListener: WakeWordListener?
+    var isWakeListening: Bool { wakeListener != nil }
+
+    func toggleWakeListening() {
+        if let listener = wakeListener {
+            listener.stop()
+            wakeListener = nil
+            print("Wake listening off")
+            return
+        }
+        guard state == .idle else { return }
+        let listener = WakeWordListener()
+        do {
+            try listener.start()
+        } catch {
+            print("Wake listening failed: \(error)")
+            return
+        }
+        wakeListener = listener
+        print("Wake listening on")
+        Task { await wakeLoop(listener) }
+    }
+
+    private func wakeLoop(_ listener: WakeWordListener) async {
+        var awaitingCommand = false
+        for await utterance in listener.utterances {
+            guard wakeListener === listener, state == .idle else { continue }
+            let t0 = Date()
+            do {
+                let heard = try await transcriber.transcribe(utterance)
+                let levels = MicRecorder.levels(of: utterance)
+                print(String(format: "wake: heard [%@] %@ (%.1fs audio, rms=%.4f peak=%.3f, stt %.2fs)", heard.language, heard.text,
+                             MicRecorder.duration(of: utterance), levels.rms, levels.peak, Date().timeIntervalSince(t0)))
+                var command = heard.text
+                if awaitingCommand {
+                    awaitingCommand = false
+                } else if let match = matcher.match(heard.text) {
+                    command = match.command
+                } else {
+                    continue
+                }
+                guard !command.isEmpty else {
+                    print("wake: wake word alone, waiting for the command")
+                    awaitingCommand = true
+                    continue
+                }
+                listener.setPaused(true)
+                transition(to: .listening)
+                transition(to: .thinking)
+                defer { finishTurn() }
+                await respond(to: command, language: heard.language, t0: t0)
+            } catch {
+                print("wake: transcription failed: \(error)")
+            }
+        }
+    }
+
+    /// Speaks one French then one English sentence, to judge the voices by ear.
+    func testVoices() async {
+        guard state == .idle else { return }
+        transition(to: .listening)
+        transition(to: .thinking)
+        transition(to: .speaking)
+        await speaker.speak("Bonjour, je suis Jarvis, ton assistant vocal.", language: "fr")
+        await speaker.speak("Hello, I am Jarvis, your voice assistant.", language: "en")
+        transition(to: .idle)
+    }
+
+    init() {
+        Task {
+            await requestMicAccess()
+            print("Loading STT model (first run downloads it)...")
+            do {
+                try await transcriber.prepare()
+                print("STT model ready")
+            } catch {
+                print("STT model failed: \(error)")
+            }
+        }
+    }
+
+    var isRecording: Bool { state == .listening && !isWakeListening }
+
+    func requestMicAccess() async {
+        let granted = await MicRecorder.requestAccess()
+        print("Micro access granted: \(granted)")
+    }
+
+    func toggleRecording() {
+        if isRecording {
+            let samples = recorder.stop()
+            let levels = MicRecorder.levels(of: samples)
+            print(String(format: "Captured %.2f s (%d samples, 16 kHz mono) rms=%.4f peak=%.3f",
+                         MicRecorder.duration(of: samples), samples.count, levels.rms, levels.peak))
+            transition(to: .thinking)
+            Task { await runTurn(samples: samples) }
+        } else if state == .idle, !isWakeListening {
+            do {
+                try recorder.start()
+                transition(to: .listening)
+            } catch {
+                print("Recording failed: \(error)")
+            }
+        }
+    }
+
+    func transition(to next: AssistantState) {
+        machine.transition(to: next)
+    }
+
+    /// Walks through the full cycle with delays, to check the menu bar icon.
+    func simulate() async {
+        for next in [AssistantState.listening, .thinking, .speaking, .idle] {
+            transition(to: next)
+            try? await Task.sleep(for: .seconds(1.5))
+        }
+    }
+}
+
+extension AssistantState {
+    var symbolName: String {
+        switch self {
+        case .idle: "mic.slash"
+        case .listening: "mic.fill"
+        case .thinking: "ellipsis.circle"
+        case .speaking: "speaker.wave.2.fill"
+        }
+    }
+}
+
+@main
+struct JarvisApp: App {
+    @State private var model = AssistantModel()
+
+    init() {
+        setvbuf(stdout, nil, _IOLBF, 0)
+        NSApplication.shared.setActivationPolicy(.accessory)
+    }
+
+    var body: some Scene {
+        MenuBarExtra("Jarvis", systemImage: model.state.symbolName) {
+            Text("État : \(model.state.rawValue)")
+            Button(model.isWakeListening ? "Arrêter l'écoute active" : "Écoute active (« Jarvis »)") { model.toggleWakeListening() }
+            Button(model.isRecording ? "Arrêter l'enregistrement" : "Enregistrer") { model.toggleRecording() }
+            Button("Tester les voix") { Task { await model.testVoices() } }
+            Button("Simuler") { Task { await model.simulate() } }
+            Divider()
+            Button("Quitter") { NSApplication.shared.terminate(nil) }
+        }
+    }
+}

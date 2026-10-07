@@ -17,7 +17,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 ## 3. Scope actuel (V1)
 
 ### Core
-- [ ] Écoute active : wake word « Jarvis » (VAD + STT local), réponse vocale
+- [x] Écoute active : wake word « Jarvis » (VAD + STT local), réponse vocale
 - [ ] Conversation fluide FR/EN avec détection automatique de la langue
 - [ ] Ouvrir des applications à la voix
 - [ ] Résumé des tâches/événements du jour (agenda)
@@ -25,8 +25,8 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - [ ] Recherche via LLM cloud (OpenRouter, Perplexity Sonar)
 
 ### Technique
-- [ ] App Swift/SwiftUI « menu bar » (icône d'état : écoute / réflexion / parle)
-- [ ] STT local WhisperKit ; TTS voix système (AVSpeechSynthesizer)
+- [x] App Swift/SwiftUI « menu bar » (icône d'état : écoute / réflexion / parle)
+- [x] STT local WhisperKit ; TTS voix système (AVSpeechSynthesizer)
 - [ ] LLM local Ollama (HTTP localhost) + routeur local/cloud selon l'intention
 - [ ] Clé OpenRouter dans le Keychain macOS
 - [ ] Permissions macOS gérées : Micro, Automation, Calendriers
@@ -61,7 +61,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 
 ## 7. Implementation Phases
 
-- **Phase 1 — Boucle voix de bout en bout** : app menu bar, wake word, WhisperKit, Ollama,
+- **Phase 1 — Boucle voix de bout en bout** ✅ Terminée le 2026-10-07 : app menu bar, wake word, WhisperKit, Ollama,
   TTS système, FR/EN auto. Valide les hypothèses STT/latence/modèle Ollama sur ce Mac.
 - **Phase 2 — Actions Mac + confirmation** : ouvrir des apps, agenda du jour, permissions,
   garde-fou de confirmation vocale.
