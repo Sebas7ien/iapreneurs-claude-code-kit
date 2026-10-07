@@ -5,7 +5,7 @@
 <!-- close:active -->
 **Dernière étape** : `/validate` — Phase 1 ✅ OK, clôturée par `/close` (2026-10-07)
 **Prochaine étape recommandée** : `/plan Phase 2`
-**Dernier commit reflété** : c3e07bd
+**Dernier commit reflété** : c88bb9d
 
 ## Historique récent
 - 2026-10-07 — `/close` : Phase 1 clôturée (boucle voix FR/EN : WhisperKit, Ollama, TTS système, wake word « Jarvis » VAD + STT)
