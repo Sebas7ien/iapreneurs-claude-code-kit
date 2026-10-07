@@ -35,3 +35,10 @@
 - **2026-05-22** — Hosting : Vercel au lieu de Netlify. Rationale : meilleure intégration Next.js, déploiement preview par PR, gratuit pour projet perso.
 - **2026-06-01** — Email transactionnel : Resend. Rationale : DX moderne (React Email), 3000 emails/mois gratuit, dépendance minimale.}
 <!-- /close:decisions -->
+
+### ADR-002 — Mot d'activation : « Mac » au lieu de « Jarvis »
+**Status**: Accepted
+**Date**: 2026-10-07
+**Context**: Whisper transcrit « Jarvis » en « Service » ou « Quel âge » ; l'écoute active ne déclenche pas (réserve Phase 4).
+**Decision**: Remplacer le mot déclencheur par « Mac » (nom de l'app inchangé), mesuré par un banc avant tout code.
+**Consequences**: Matching strict requis (mot court, risque de faux positifs) ; repli possible vers un moteur dédié si ≥ 9/10 inatteignable.

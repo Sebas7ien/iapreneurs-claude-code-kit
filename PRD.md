@@ -23,6 +23,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - [x] Résumé des tâches/événements du jour (agenda)
 - [x] Mode apprentissage de l'anglais (conversation, corrections orales)
 - [x] Recherche via LLM cloud (OpenRouter, Perplexity Sonar)
+- [ ] Mot d'activation « Mac » (transcription fiable, ≥ 9/10)
 
 ### Technique
 - [x] App Swift/SwiftUI « menu bar » (icône d'état : écoute / réflexion / parle)
@@ -72,6 +73,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
   Réserve : « Jarvis » est souvent mal transcrit par Whisper (écoute active à retravailler), voix anglaise à améliorer.
 - **Phase 5 — Packaging** ✅ Terminée le 2026-10-07 : `Jarvis.app` signée ad-hoc, `.pkg` vers /Applications, « Lancer à la connexion »,
   icônes, README d'installation. Réserve : test d'installation propre déclaré par l'utilisateur, non observé par Claude.
+**V2 (en cours)** — Mot d'activation Mac (cf docs/specs/SPEC-2026-10-07-wakeword-mac.md)
 
 ## 8. Risks & Mitigations
 
