@@ -19,8 +19,8 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 ### Core
 - [x] Écoute active : wake word « Jarvis » (VAD + STT local), réponse vocale
 - [ ] Conversation fluide FR/EN avec détection automatique de la langue
-- [ ] Ouvrir des applications à la voix
-- [ ] Résumé des tâches/événements du jour (agenda)
+- [x] Ouvrir des applications à la voix
+- [x] Résumé des tâches/événements du jour (agenda)
 - [ ] Mode apprentissage de l'anglais (conversation, corrections orales)
 - [ ] Recherche via LLM cloud (OpenRouter, Perplexity Sonar)
 
@@ -29,7 +29,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - [x] STT local WhisperKit ; TTS voix système (AVSpeechSynthesizer)
 - [ ] LLM local Ollama (HTTP localhost) + routeur local/cloud selon l'intention
 - [ ] Clé OpenRouter dans le Keychain macOS
-- [ ] Permissions macOS gérées : Micro, Automation, Calendriers
+- [x] Permissions macOS gérées : Micro, Calendriers, Rappels (Automation non requise par NSWorkspace ; à ajouter si une action AppleScript arrive)
 - [ ] Package `.pkg` installant l'app dans /Applications
 
 ## 4. Hors scope (différé)
@@ -63,7 +63,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 
 - **Phase 1 — Boucle voix de bout en bout** ✅ Terminée le 2026-10-07 : app menu bar, wake word, WhisperKit, Ollama,
   TTS système, FR/EN auto. Valide les hypothèses STT/latence/modèle Ollama sur ce Mac.
-- **Phase 2 — Actions Mac + confirmation** : ouvrir des apps, agenda du jour, permissions,
+- **Phase 2 — Actions Mac + confirmation** ✅ Terminée le 2026-10-07 : ouvrir des apps, agenda du jour, permissions,
   garde-fou de confirmation vocale.
 - **Phase 3 — Cloud hybride** : OpenRouter, routeur d'intentions, recherche Sonar, Keychain.
 - **Phase 4 — Apprentissage de l'anglais + polish** : mode conversation/corrections,

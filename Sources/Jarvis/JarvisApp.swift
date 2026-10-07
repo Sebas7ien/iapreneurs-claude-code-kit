@@ -30,7 +30,31 @@ final class AssistantModel {
         }
     }
 
-    /// Ollama (streamed) → speak sentence by sentence.
+    private let registry = ActionRegistry([OpenAppAction(), TodayAgendaAction()])
+
+    /// Spoken yes/no confirmation that listens through the wake pipeline (no wake word needed); nil without active listening.
+    private func makeConfirmation(language: String) -> (@Sendable (String) async -> Bool)? {
+        guard let listener = wakeListener else { return nil }
+        let gate = ConfirmationGate(
+            speak: { [self] question in
+                listener.setPaused(true)
+                await speaker.speak(question, language: language)
+                listener.setPaused(false)
+            },
+            listen: { [self] in
+                var utterances = listener.utterances.makeAsyncIterator()
+                guard let samples = await utterances.next() else { return nil }
+                return try? await transcriber.transcribe(samples).text
+            }
+        )
+        return { question in
+            let approved = await gate.confirm(question)
+            listener.setPaused(true)
+            return approved
+        }
+    }
+
+    /// Ollama (streamed, with tools) → speak sentence by sentence; tool calls run an action and speak its result.
     private func respond(to text: String, language: String, t0: Date) async {
         func elapsed() -> String { String(format: "+%.2fs", Date().timeIntervalSince(t0)) }
         let client = OllamaClient(model: OllamaSettings.model())
@@ -38,15 +62,29 @@ final class AssistantModel {
         let producer = Task {
             var chunker = SentenceChunker()
             var firstToken = true
+            var toolCalls: [(name: String, arguments: [String: JSONValue])] = []
             do {
-                for try await fragment in client.stream(messages: [ChatMessage(role: "user", content: text)]) {
-                    if firstToken { print("\(elapsed()) LLM first token"); firstToken = false }
-                    chunker.feed(fragment).forEach { continuation.yield($0) }
+                for try await event in client.events(messages: [ChatMessage(role: "user", content: text)], tools: registry.tools) {
+                    switch event {
+                    case .text(let fragment):
+                        if firstToken { print("\(elapsed()) LLM first token"); firstToken = false }
+                        chunker.feed(fragment).forEach { continuation.yield($0) }
+                    case .toolCall(let name, let arguments):
+                        print("\(elapsed()) LLM tool call: \(name) \(arguments)")
+                        toolCalls.append((name, arguments))
+                    }
+                }
+                if let rest = chunker.flush() { continuation.yield(rest) }
+                for call in toolCalls {
+                    let result = await registry.execute(
+                        name: call.name, arguments: call.arguments, language: language, confirm: makeConfirmation(language: language)
+                    )
+                    print("\(elapsed()) action \(call.name) → \(result)")
+                    continuation.yield(result)
                 }
             } catch {
                 print("\(elapsed()) LLM error: \(error.localizedDescription)")
             }
-            if let rest = chunker.flush() { continuation.yield(rest) }
             continuation.finish()
         }
         var spokeFirst = false

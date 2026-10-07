@@ -64,6 +64,83 @@ final class OllamaClientTests: XCTestCase {
         XCTAssertEqual(messages.last, ["role": "user", "content": "Salut"])
     }
 
+    private let openAppTool = ToolDefinition(
+        name: "open_app", description: "Open a Mac app",
+        parameters: .object(["type": .string("object"), "properties": .object(["name": .object(["type": .string("string")])])])
+    )
+
+    private func collect(_ client: OllamaClient, _ prompt: String, tools: [ToolDefinition]) async throws -> [ChatEvent] {
+        var out: [ChatEvent] = []
+        for try await e in client.events(messages: [ChatMessage(role: "user", content: prompt)], tools: tools) { out.append(e) }
+        return out
+    }
+
+    func testToolCallIsEmittedAndToolsAreSent() async throws {
+        nonisolated(unsafe) var sentTools: [[String: Any]]?
+        MockURLProtocol.handler = { request in
+            let stream = request.httpBodyStream!
+            stream.open()
+            var data = Data()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let n = stream.read(&buffer, maxLength: buffer.count)
+                if n <= 0 { break }
+                data.append(buffer, count: n)
+            }
+            sentTools = (try JSONSerialization.jsonObject(with: data) as! [String: Any])["tools"] as? [[String: Any]]
+            let ndjson = """
+            {"message":{"role":"assistant","content":"","tool_calls":[{"function":{"name":"open_app","arguments":{"name":"Notes"}}}]},"done":false}
+            {"message":{"role":"assistant","content":""},"done":true}
+
+            """
+            return (self.response(request), Data(ndjson.utf8))
+        }
+        let events = try await collect(makeClient(), "Ouvre Notes", tools: [openAppTool])
+        XCTAssertEqual(events, [.toolCall(name: "open_app", arguments: ["name": .string("Notes")])])
+        XCTAssertEqual(sentTools?.first?["type"] as? String, "function")
+        XCTAssertEqual((sentTools?.first?["function"] as? [String: Any])?["name"] as? String, "open_app")
+    }
+
+    func testTextOnlyStreamWithToolsYieldsText() async throws {
+        MockURLProtocol.handler = { request in
+            let ndjson = """
+            {"message":{"role":"assistant","content":"Salut"},"done":false}
+            {"message":{"role":"assistant","content":""},"done":true}
+
+            """
+            return (self.response(request), Data(ndjson.utf8))
+        }
+        let events = try await collect(makeClient(), "Salut", tools: [openAppTool])
+        XCTAssertEqual(events, [.text("Salut")])
+    }
+
+    func testNoToolsKeyWhenToolsEmpty() async throws {
+        nonisolated(unsafe) var body: [String: Any] = [:]
+        MockURLProtocol.handler = { request in
+            let stream = request.httpBodyStream!
+            stream.open()
+            var data = Data()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let n = stream.read(&buffer, maxLength: buffer.count)
+                if n <= 0 { break }
+                data.append(buffer, count: n)
+            }
+            body = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+            return (self.response(request), Data("{\"message\":{\"content\":\"\"},\"done\":true}\n".utf8))
+        }
+        _ = try await makeClient().reply(to: "x")
+        XCTAssertNil(body["tools"])
+    }
+
+    /// Real tool call against a running Ollama; run with JARVIS_LIVE_OLLAMA=1.
+    func testLiveToolCall() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["JARVIS_LIVE_OLLAMA"] != nil)
+        let events = try await collect(OllamaClient(model: "gpt-oss:20b"), "Ouvre l'application Notes.", tools: [openAppTool])
+        print("LIVE TOOL EVENTS: \(events)")
+        XCTAssertTrue(events.contains { if case .toolCall(let n, _) = $0 { n == "open_app" } else { false } })
+    }
+
     func testHTTPErrorIsReported() async {
         MockURLProtocol.handler = { request in (self.response(request, status: 404), Data()) }
         do {

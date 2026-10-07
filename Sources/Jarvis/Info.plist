@@ -8,5 +8,9 @@
     <string>Jarvis</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Jarvis écoute votre voix pour comprendre vos demandes.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Jarvis lit ton agenda pour te dire ce que tu as aujourd'hui.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Jarvis lit tes rappels pour te dire ce qui est dû ou en retard.</string>
 </dict>
 </plist>
