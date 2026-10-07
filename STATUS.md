@@ -5,7 +5,7 @@
 <!-- close:active -->
 **Dernière étape** : `/close` — Phase 5 clôturée (packaging `.pkg`) (2026-10-07)
 **Prochaine étape recommandée** : `/livrer` (dernière phase du PRD, projet jamais livré)
-**Dernier commit reflété** : 88962e7
+**Dernier commit reflété** : db7764a
 
 ## Historique récent
 - 2026-10-07 — `/close` : Phase 5 clôturée (Jarvis.app, .pkg, lancement à la connexion, icônes, README)
