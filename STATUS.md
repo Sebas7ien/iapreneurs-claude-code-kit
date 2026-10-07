@@ -5,7 +5,7 @@
 <!-- close:active -->
 **Dernière étape** : `/close` — Phase 2 clôturée (actions Mac : ouvrir des apps, agenda du jour, confirmation vocale) (2026-10-07)
 **Prochaine étape recommandée** : `/plan Phase 3`
-**Dernier commit reflété** : 7d341b5
+**Dernier commit reflété** : 5f1e9bd
 
 ## Historique récent
 - 2026-10-07 — `/close` : Phase 2 clôturée (tool-calling Ollama, `open_app`, `today_agenda` EventKit, garde-fou de confirmation vocale)
