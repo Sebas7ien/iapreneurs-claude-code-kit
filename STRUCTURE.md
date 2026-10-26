@@ -47,6 +47,7 @@
 - WhisperKit (STT local) — prévu Phase 1, dépendance à valider avant installation
 - OpenRouter (LLM cloud, `perplexity/sonar`, outil `web_search`) — livré Phase 3 ; clé dans le Keychain (`KeychainSecretStore`), saisie via le menu
 - EventKit (agenda), NSWorkspace / AppleScript (ouvrir des apps) — prévu Phase 2
+- Ollama Phonon (TTS local, `POST /v1/audio/speech`) — V3 en cours ; repli sur la voix système
 <!-- /structure:integrations -->
 
 ## Fichiers clés
@@ -68,4 +69,5 @@
 
 <!-- structure:evolutions-summary -->
 _(Maintenu par /evoluer après chaque livraison. 1 ligne par évolution livrée, lien vers `docs/specs/SPEC-{date}-{slug}.md`. Vide à l'init.)_
+- V3 (2026-10-26) — TTS Phonon via Ollama : `Speaker` passe par Ollama avec repli système (cf `docs/specs/SPEC-2026-10-26-tts-phonon-ollama.md`)
 <!-- /structure:evolutions-summary -->

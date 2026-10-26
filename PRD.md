@@ -24,6 +24,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - [x] Mode apprentissage de l'anglais (conversation, corrections orales)
 - [x] Recherche via LLM cloud (OpenRouter, Perplexity Sonar)
 - [ ] Mot d'activation « Mac » (transcription fiable, ≥ 9/10)
+- [ ] TTS local premium via Ollama Phonon, repli voix système (V3)
 
 ### Technique
 - [x] App Swift/SwiftUI « menu bar » (icône d'état : écoute / réflexion / parle)
@@ -36,7 +37,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 ## 4. Hors scope (différé)
 
 - [ ] Rédaction d'e-mails — V2 ; brouillon uniquement, jamais d'envoi auto
-- [ ] TTS local premium (ex. Kokoro) — V2, après avoir jugé les voix système
+- [x] TTS local premium (ex. Kokoro) — V2, après avoir jugé les voix système → déplacé en V3 (Phonon via Ollama)
 - [ ] Moteur wake word dédié (Porcupine / openWakeWord) — si batterie/faux positifs gênent
 - [ ] Écoute continue sans mot d'activation — trop de faux déclenchements
 - [ ] Notarisation Apple / distribution à d'autres — usage perso uniquement
@@ -74,6 +75,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - **Phase 5 — Packaging** ✅ Terminée le 2026-10-07 : `Jarvis.app` signée ad-hoc, `.pkg` vers /Applications, « Lancer à la connexion »,
   icônes, README d'installation. Réserve : test d'installation propre déclaré par l'utilisateur, non observé par Claude.
 **V2 (en cours)** — Mot d'activation Mac (cf docs/specs/SPEC-2026-10-07-wakeword-mac.md)
+**V3 (en cours)** — TTS Phonon via Ollama (cf docs/specs/SPEC-2026-10-26-tts-phonon-ollama.md)
 
 ## 8. Risks & Mitigations
 

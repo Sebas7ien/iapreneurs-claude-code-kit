@@ -42,3 +42,10 @@
 **Context**: Whisper transcrit « Jarvis » en « Service » ou « Quel âge » ; l'écoute active ne déclenche pas (réserve Phase 4).
 **Decision**: Remplacer le mot déclencheur par « Mac » (nom de l'app inchangé), mesuré par un banc avant tout code.
 **Consequences**: Matching strict requis (mot court, risque de faux positifs) ; repli possible vers un moteur dédié si ≥ 9/10 inatteignable.
+
+### ADR-003 — TTS local : Phonon via Ollama au lieu de Kokoro
+**Status**: Accepted
+**Date**: 2026-10-26
+**Context**: Voix système en qualité compact (Samantha peu naturelle), réserve de la Phase 4 ; Ollama ≥ 0.40.11 expose des modèles de parole (Phonon) via `/v1/audio/speech`.
+**Decision**: Utiliser Phonon servi par l'Ollama déjà présent comme TTS principal, avec repli sur AVSpeechSynthesizer ; Kokoro n'est plus la piste.
+**Consequences**: Pas de nouveau service ni de dépendance Swift ; nécessite Ollama ≥ 0.40.11 (installé 0.40.10) et du modèle `phonon` en RAM à côté du LLM.
