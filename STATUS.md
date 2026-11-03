@@ -5,7 +5,7 @@
 <!-- close:active -->
 **Dernière étape** : `/execute` — `docs/plans/phase-6-plan.md` (mot d'activation « Hey Jarvis », validé ⚠️ Partiel accepté) (2026-11-03)
 **Prochaine étape recommandée** : `/plan` Phase TTS Phonon (V3, `docs/specs/SPEC-2026-10-26-tts-phonon-ollama.md`)
-**Dernier commit reflété** : a42765e
+**Dernier commit reflété** : 275ec81
 
 ## Historique récent
 - 2026-11-03 — `/close` : Phase 6 clôturée (« Hey Jarvis », bancs Mac/Lumino/Hey Jarvis, matcher à salutation, menu + README)
