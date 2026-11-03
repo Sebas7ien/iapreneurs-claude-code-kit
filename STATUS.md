@@ -5,7 +5,7 @@
 <!-- close:active -->
 **Dernière étape** : `/validate` ✅ puis `/close` Phase 7 — TTS Phonon (EN) via Ollama, FR voix système Aurélie, repli sans silence (2026-11-03)
 **Prochaine étape recommandée** : `/evoluer` pour la prochaine feature, ou pause (tous les paliers du PRD sont livrés)
-**Dernier commit reflété** : da2b2a6
+**Dernier commit reflété** : a5a916a
 
 ## Historique récent
 - 2026-11-03 — `/close` : Phase 7 clôturée (PhononClient, PhononSettings, Speaker avec repli, menu, préchauffage, banc live)
