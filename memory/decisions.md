@@ -36,12 +36,12 @@
 - **2026-06-01** — Email transactionnel : Resend. Rationale : DX moderne (React Email), 3000 emails/mois gratuit, dépendance minimale.}
 <!-- /close:decisions -->
 
-### ADR-002 — Mot d'activation : « Mac » au lieu de « Jarvis »
-**Status**: Accepted
+### ADR-002 — Mot d'activation : « Hey Jarvis » (révisé, « Mac » écarté)
+**Status**: Accepted (révisé 2026-11-02)
 **Date**: 2026-10-07
-**Context**: Whisper transcrit « Jarvis » en « Service » ou « Quel âge » ; l'écoute active ne déclenche pas (réserve Phase 4).
-**Decision**: Remplacer le mot déclencheur par « Mac » (nom de l'app inchangé), mesuré par un banc avant tout code.
-**Consequences**: Matching strict requis (mot court, risque de faux positifs) ; repli possible vers un moteur dédié si ≥ 9/10 inatteignable.
+**Context**: « Jarvis » seul est mal transcrit par Whisper (« Service », « Quel âge »). Banc avec la voix de Seb : « Mac » 14/30, « Lumino » 11/25, « Hey Jarvis » 15/20 exact et 19/20 avec alias.
+**Decision**: Mot d'activation « Hey Jarvis » (« Jarvis » seul toléré), mesuré par banc avant code ; « Mac » et « Lumino » écartés.
+**Consequences**: Le matcher actuel suffit presque ; faux positifs de « Jarvis » seul à mesurer ; repli vers un moteur dédié si inacceptable.
 
 ### ADR-003 — TTS local : Phonon via Ollama au lieu de Kokoro
 **Status**: Accepted

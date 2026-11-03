@@ -23,7 +23,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - [x] Résumé des tâches/événements du jour (agenda)
 - [x] Mode apprentissage de l'anglais (conversation, corrections orales)
 - [x] Recherche via LLM cloud (OpenRouter, Perplexity Sonar)
-- [ ] Mot d'activation « Mac » (transcription fiable, ≥ 9/10)
+- [x] Mot d'activation « Hey Jarvis » (transcription fiable, ≥ 9/10)
 - [ ] TTS local premium via Ollama Phonon, repli voix système (V3)
 
 ### Technique
@@ -74,7 +74,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
   Réserve : « Jarvis » est souvent mal transcrit par Whisper (écoute active à retravailler), voix anglaise à améliorer.
 - **Phase 5 — Packaging** ✅ Terminée le 2026-10-07 : `Jarvis.app` signée ad-hoc, `.pkg` vers /Applications, « Lancer à la connexion »,
   icônes, README d'installation. Réserve : test d'installation propre déclaré par l'utilisateur, non observé par Claude.
-**V2 (en cours)** — Mot d'activation Mac (cf docs/specs/SPEC-2026-10-07-wakeword-mac.md)
+**V2 (livré le 2026-11-03)** — Mot d'activation « Hey Jarvis » (cf docs/specs/SPEC-2026-10-07-wakeword-mac.md). Réserve : mesure réelle 4/6 au premier coup (5/6 avec « Et Jarvis »), 0 faux positif ; ≥ 9/10 sur 10 essais non démontré, accepté par l'utilisateur.
 **V3 (en cours)** — TTS Phonon via Ollama (cf docs/specs/SPEC-2026-10-26-tts-phonon-ollama.md)
 
 ## 8. Risks & Mitigations

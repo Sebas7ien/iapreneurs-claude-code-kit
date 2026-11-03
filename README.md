@@ -7,7 +7,8 @@ Assistant vocal de bureau FR/EN pour macOS (app de barre de menus, usage perso).
 3. **Gatekeeper** : au premier lancement, clic droit sur Jarvis.app > Ouvrir, ou `xattr -dr com.apple.quarantine /Applications/Jarvis.app`.
 4. **Permissions** : accepter Microphone, puis Calendrier / Rappels à la première demande. Un rebuild peut les redemander (signature ad-hoc).
 5. **Premier lancement** : le modèle Whisper est téléchargé une fois (patienter avant que « Jarvis » réponde). Ollama doit tourner en local.
-6. **Optionnel** : menu > « Lancer à la connexion », et clé OpenRouter pour la recherche web.
+6. **Écoute active** : menu > « Écoute active (« Hey Jarvis ») », puis dire « Hey Jarvis, » suivi de la demande (FR ou EN). « Jarvis » seul ne déclenche pas.
+7. **Optionnel** : menu > « Lancer à la connexion », et clé OpenRouter pour la recherche web.
 
 ---
 

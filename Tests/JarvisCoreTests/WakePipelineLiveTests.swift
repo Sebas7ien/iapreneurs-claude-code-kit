@@ -25,7 +25,7 @@ final class WakePipelineLiveTests: XCTestCase {
         let transcriber = Transcriber()
         let matcher = WakeWordMatcher()
         let cases: [(text: String, voice: String, expectedCommand: String?)] = [
-            ("Jarvis, quelle heure est-il ?", "Thomas", "quelle heure"),
+            ("Hey Jarvis, quelle heure est-il ?", "Thomas", "quelle heure"),
             ("Hey Jarvis, what time is it?", "Samantha", "what time"),
             ("Quelle heure est-il ?", "Thomas", nil),
             ("Le service est ouvert jusqu'à midi.", "Thomas", nil),

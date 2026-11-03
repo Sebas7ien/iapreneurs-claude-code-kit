@@ -424,7 +424,7 @@ struct JarvisApp: App {
             Text("État : \(model.state.rawValue)")
             if model.isPracticing { Text("Mode apprentissage : actif") }
             if let error = model.lastError { Text("Dernière erreur : \(error)") }
-            Button(model.isWakeListening ? "Arrêter l'écoute active" : "Écoute active (« Jarvis »)") { model.toggleWakeListening() }
+            Button(model.isWakeListening ? "Arrêter l'écoute active" : "Écoute active (« Hey Jarvis »)") { model.toggleWakeListening() }
             Button(model.isRecording ? "Arrêter l'enregistrement" : "Enregistrer") { model.toggleRecording() }
             Button("Tester les voix") { Task { await model.testVoices() } }
             Button("Simuler") { Task { await model.simulate() } }

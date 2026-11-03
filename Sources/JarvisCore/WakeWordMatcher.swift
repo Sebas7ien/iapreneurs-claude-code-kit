@@ -1,6 +1,7 @@
 import Foundation
 
-/// Detects the wake word "Jarvis" in a transcript, tolerating Whisper's usual misspellings.
+/// Detects the wake phrase "Hey Jarvis" in a transcript, tolerating Whisper's usual misspellings.
+/// "Jarvis" alone does not trigger: it must follow a greeting, otherwise mentions of the name false-trigger.
 public struct WakeWordMatcher: Sendable {
     public struct Match: Sendable, Equatable {
         /// What was said after the wake word (may be empty).
@@ -8,15 +9,18 @@ public struct WakeWordMatcher: Sendable {
     }
 
     private static let wakeWord = "jarvis"
-    private static let aliases: Set<String> = ["gervais", "djarvis", "jarvice", "jarvisse", "jarvès"]
-    /// The wake word must appear within the first words ("Hey Jarvis, ...").
+    private static let aliases: Set<String> = ["gervais", "djarvis", "jarvice", "jarvisse", "jarvès", "charisse", "jermis"]
+    /// Greetings observed in front of the wake word in docs/plans/phase-6-bench.md ("Et Jarvis" is a Whisper variant of "Hey Jarvis").
+    private static let greetings: Set<String> = ["hey", "hé", "he", "et"]
+    /// The greeting + wake word must appear within the first words ("Hey Jarvis, ...").
     private static let maxLeadingWords = 3
 
     public init() {}
 
     public func match(_ transcript: String) -> Match? {
         let words = transcript.split(whereSeparator: \.isWhitespace).map(String.init)
-        for (index, word) in words.prefix(Self.maxLeadingWords).enumerated() where Self.isWakeWord(word) {
+        for (index, word) in words.prefix(Self.maxLeadingWords).enumerated()
+        where index > 0 && Self.greetings.contains(Self.normalize(words[index - 1])) && Self.isWakeWord(word) {
             let rest = words[(index + 1)...].joined(separator: " ")
             let separators = CharacterSet(charactersIn: " ,;:.!?…-—")
             let command = String(rest.unicodeScalars.drop(while: separators.contains))
