@@ -35,5 +35,8 @@
 ## Décision
 EN = Phonon `Elodie-Rose` ; FR = voix système Aurélie (Enhanced). À noter : `VoiceSelector` prendrait Audrey avant Aurélie à qualité égale (ordre d'identifiant) → sélection explicite d'Aurélie dans le menu (tâche 5).
 
-## À mesurer plus tard (tâches 6-7)
-- Écart entre phrases avec enchaînement, latence sur 10 phrases EN, repli Ollama coupé.
+## Mesures finales (tâches 6-7, `JARVIS_LIVE_TTS=1 swift test --filter PhononLiveTests`)
+- Latence à chaud, 10 phrases EN (Elodie-Rose) : min 0,047 s, médiane 0,057 s, max 0,064 s.
+- Écart entre phrases enchaînées (synthèse de n+1 lancée avant la fin de n), 4 phrases : 0,06 / 0,14 / 0,09 ms, soit très inférieur au seuil de 0,5 s.
+- Préchauffage au lancement (`Speaker.warmUp()`) : évite les 3,1 s du premier appel à froid.
+- Repli Ollama coupé : couvert par `SpeakerFallbackTests` (fakes) ; pas rejoué en live.

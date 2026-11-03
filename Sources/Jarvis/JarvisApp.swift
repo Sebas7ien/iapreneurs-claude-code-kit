@@ -137,7 +137,17 @@ final class AssistantModel {
         }
         var spokeFirst = false
         var spoken: [String] = []
-        for await sentence in sentences {
+        // Hand each sentence to Phonon as soon as it exists, so n+1 is synthesized while n plays.
+        let ahead = AsyncStream<String> { continuation in
+            Task {
+                for await sentence in sentences {
+                    speaker.prefetch(sentence, language: language)
+                    continuation.yield(sentence)
+                }
+                continuation.finish()
+            }
+        }
+        for await sentence in ahead {
             spoken.append(sentence)
             if !spokeFirst {
                 transition(to: .speaking)
@@ -239,6 +249,7 @@ final class AssistantModel {
     }
 
     init() {
+        speaker.warmUp()
         Task {
             if await !requestMicAccess() {
                 await announce(.micDenied)
@@ -312,8 +323,9 @@ extension AssistantState {
 struct SettingsMenuView: View {
     @AppStorage(OllamaSettings.modelKey) private var model = OllamaSettings.defaultModel
     @AppStorage(PracticeSettings.levelKey) private var level = PracticeSettings.defaultLevel.rawValue
-    @AppStorage(PracticeSettings.voiceKey(language: "fr")) private var frVoice = ""
+    @AppStorage(PracticeSettings.voiceKey(language: "fr")) private var frVoice = PracticeSettings.defaultVoiceIdentifiers["fr"] ?? ""
     @AppStorage(PracticeSettings.voiceKey(language: "en")) private var enVoice = ""
+    @AppStorage(PhononSettings.enabledKey) private var phononEnabled = true
     @State private var models: [String] = []
     @State private var voices: [VoiceCandidate] = []
 
@@ -323,6 +335,7 @@ struct SettingsMenuView: View {
         }
         Picker("Voix française", selection: $frVoice) { voiceOptions(language: "fr") }
         Picker("Voix anglaise", selection: $enVoice) { voiceOptions(language: "en") }
+        Toggle("Voix Phonon (anglais)", isOn: $phononEnabled)
         Picker("Niveau d'anglais", selection: $level) {
             ForEach(EnglishLevel.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) }
         }
