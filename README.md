@@ -8,6 +8,7 @@ Assistant vocal de bureau FR/EN pour macOS (app de barre de menus, usage perso).
 4. **Permissions** : accepter Microphone, puis Calendrier / Rappels à la première demande. Un rebuild peut les redemander (signature ad-hoc).
 5. **Premier lancement** : le modèle Whisper est téléchargé une fois (patienter avant que « Jarvis » réponde). Ollama doit tourner en local.
 6. **Écoute active** : menu > « Écoute active (« Hey Jarvis ») », puis dire « Hey Jarvis, » suivi de la demande (FR ou EN). « Jarvis » seul ne déclenche pas.
+   **Fenêtre de suivi de 60 s** : après chaque réponse, toute phrase dans les 60 s est une commande, sans « Hey Jarvis » ; chaque tour réussi relance les 60 s, puis le mode normal revient. « Hey Jarvis X » reste valable dans la fenêtre. Le micro reste coupé pendant que Jarvis parle.
 7. **Voix anglaise Phonon** : Ollama ≥ 0.40.11, puis `ollama pull phonon`. L'anglais est lu par Phonon (voix `Elodie-Rose`) ; le français reste sur la voix système Aurélie (Enhanced). Si Ollama est coupé ou le modèle absent, Jarvis retombe sur la voix système, sans silence. Interrupteur : menu > « Voix Phonon (anglais) ».
 8. **Optionnel** : menu > « Lancer à la connexion », et clé OpenRouter pour la recherche web.
 

@@ -9,7 +9,11 @@
       "Bash(mkdir -p tmp/*)",
       "Bash(mkdir tmp/*)",
       "Write(tmp/**)",
-      "Edit(tmp/**)"
+      "Edit(tmp/**)",
+      "Bash(sed -i '' 's/case .idle: \"mic.slash\"/case .idle: \"moon.zzz\"/; s/case .listening: \"mic.fill\"/case .listening: \"waveform\"/' Sources/Jarvis/JarvisApp.swift)",
+      "Bash(swift build *)",
+      "WebFetch(domain:ollama.com)",
+      "WebFetch(domain:docs.ollama.com)"
     ]
   }
 }

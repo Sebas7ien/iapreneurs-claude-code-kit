@@ -90,9 +90,11 @@ final class AssistantModel {
     }
 
     /// Ollama (streamed, with tools) → speak sentence by sentence; tool calls run an action and speak its result.
-    private func respond(to text: String, language heardLanguage: String, t0: Date) async {
+    /// Returns whether the turn succeeded (an error announcement or failure does not count).
+    @discardableResult
+    private func respond(to text: String, language heardLanguage: String, t0: Date) async -> Bool {
         func elapsed() -> String { String(format: "+%.2fs", Date().timeIntervalSince(t0)) }
-        if await handlePracticeCommand(text, language: heardLanguage) { return }
+        if await handlePracticeCommand(text, language: heardLanguage) { return true }
         let language = isPracticing ? "en" : heardLanguage
         let client = OllamaClient(model: OllamaSettings.model())
         let system = isPracticing ? PracticePrompt.system(level: PracticeSettings.level()) : OllamaClient.systemPrompt
@@ -162,10 +164,11 @@ final class AssistantModel {
         if let failure = await producer.value {
             lastError = failure.menuText
             print("\(elapsed()) turn failed: \(failure)")
-            return
+            return false
         }
         if !spoken.isEmpty { history.record(user: text, assistant: spoken.joined(separator: " ")) }
         print("\(elapsed()) turn done")
+        return true
     }
 
     private func finishTurn() {
@@ -175,7 +178,6 @@ final class AssistantModel {
 
     // MARK: Wake word
 
-    private let matcher = WakeWordMatcher()
     private var wakeListener: WakeWordListener?
     var isWakeListening: Bool { wakeListener != nil }
 
@@ -201,34 +203,31 @@ final class AssistantModel {
     }
 
     private func wakeLoop(_ listener: WakeWordListener) async {
-        var awaitingCommand = false
+        var router = WakeRouter()
         for await utterance in listener.utterances {
             guard wakeListener === listener, state == .idle else { continue }
             let t0 = Date()
             do {
                 let heard = try await transcriber.transcribe(utterance)
                 let levels = MicRecorder.levels(of: utterance)
-                print(String(format: "wake: heard [%@] %@ (%.1fs audio, rms=%.4f peak=%.3f, stt %.2fs)", heard.language, heard.text,
+                print(String(format: "%@ wake: heard [%@] %@ (%.1fs audio, rms=%.4f peak=%.3f, stt %.2fs)", Date().formatted(date: .omitted, time: .standard), heard.language, heard.text,
                              MicRecorder.duration(of: utterance), levels.rms, levels.peak, Date().timeIntervalSince(t0)))
                 lastLanguage = heard.language
-                var command = heard.text
-                if awaitingCommand {
-                    awaitingCommand = false
-                } else if let match = matcher.match(heard.text) {
-                    command = match.command
-                } else {
+                let command: String
+                switch router.route(heard.text) {
+                case .ignore:
                     continue
-                }
-                guard !command.isEmpty else {
+                case .awaitCommand:
                     print("wake: wake word alone, waiting for the command")
-                    awaitingCommand = true
                     continue
+                case .command(let text):
+                    command = text
                 }
                 listener.setPaused(true)
                 transition(to: .listening)
                 transition(to: .thinking)
                 defer { finishTurn() }
-                await respond(to: command, language: heard.language, t0: t0)
+                if await respond(to: command, language: heard.language, t0: t0) { router.turnSucceeded() }
             } catch {
                 print("wake: transcription failed: \(error)")
                 await announce(.sttFailed)
