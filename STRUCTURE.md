@@ -48,6 +48,7 @@
 - OpenRouter (LLM cloud, `perplexity/sonar`, outil `web_search`) — livré Phase 3 ; clé dans le Keychain (`KeychainSecretStore`), saisie via le menu
 - EventKit (agenda), NSWorkspace / AppleScript (ouvrir des apps) — prévu Phase 2
 - Ollama Phonon (TTS local, `POST /v1/audio/speech`) — V3 en cours ; repli sur la voix système
+- Serveurs MCP (Gmail, Calendar, Claude, Clara OS) — V5 prévue ; config déclarative, liste blanche lecture + brouillons (ADR-004)
 <!-- /structure:integrations -->
 
 ## Fichiers clés
@@ -70,4 +71,5 @@
 <!-- structure:evolutions-summary -->
 _(Maintenu par /evoluer après chaque livraison. 1 ligne par évolution livrée, lien vers `docs/specs/SPEC-{date}-{slug}.md`. Vide à l'init.)_
 - V3 (2026-10-26) — TTS Phonon via Ollama : `Speaker` passe par Ollama avec repli système (cf `docs/specs/SPEC-2026-10-26-tts-phonon-ollama.md`)
+- V5 (2026-11-09) — Client MCP vocal : `JarvisCore` gagne un client MCP et des `Action`s dynamiques filtrées par liste blanche (cf `docs/specs/SPEC-2026-11-09-client-mcp-voice.md`)
 <!-- /structure:evolutions-summary -->

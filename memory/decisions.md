@@ -49,3 +49,10 @@
 **Context**: Voix système en qualité compact (Samantha peu naturelle), réserve de la Phase 4 ; Ollama ≥ 0.40.11 expose des modèles de parole (Phonon) via `/v1/audio/speech`.
 **Decision**: Utiliser Phonon servi par l'Ollama déjà présent comme TTS principal, avec repli sur AVSpeechSynthesizer ; Kokoro n'est plus la piste.
 **Consequences**: Pas de nouveau service ni de dépendance Swift ; nécessite Ollama ≥ 0.40.11 (installé 0.40.10) et du modèle `phonon` en RAM à côté du LLM.
+
+### ADR-004 — Client MCP générique avec liste blanche d'outils en code
+**Status**: Accepted
+**Date**: 2026-11-09
+**Context**: Besoin d'interroger Gmail, Calendar, Claude et Clara OS à la voix, en lecture + brouillons ; JARVIS n'avait que Ollama et OpenRouter comme réseau.
+**Decision**: Client MCP générique (config déclarative, outils exposés comme `Action`s) avec liste blanche par serveur imposée par le code (lecture + `create_draft`), confirmation vocale pour tout brouillon.
+**Consequences**: Le réseau s'élargit au-delà d'Ollama/OpenRouter (PRD § 5 et STRUCTURE à réviser) ; risque d'injection de prompt via les sorties MCP ; SDK ou client JSON-RPC maison à trancher au /plan.
