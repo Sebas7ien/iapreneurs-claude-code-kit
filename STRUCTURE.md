@@ -64,6 +64,7 @@
 - `Sources/JarvisCore/PracticeMode.swift` — `PracticeCommand` (entrée/sortie du mode par la voix), `PracticePrompt`, `EnglishLevel` ; `ConversationHistory.swift` — fenêtre de 10 tours en RAM, expire après 5 min
 - `Sources/JarvisCore/PracticeSettings.swift`, `OllamaSettings.swift` — réglages `UserDefaults` (niveau, voix FR/EN, modèle Ollama) ; `AssistantError.swift` — erreurs parlées FR/EN + ligne « Dernière erreur » du menu
 - `Sources/JarvisCore/MCPClient.swift` (client HTTP streamable), `MCPOAuth.swift` (PKCE, découverte, DCR, jetons), `MCPLoopbackServer.swift` (callback `127.0.0.1`), `MCPAuthSession.swift` (+ `KeychainTokenStore`, `MCPTokenProvider`), `MCPServerConfig.swift` / `MCPPolicy.swift` (config + liste blanche), `MCPToolAction.swift` (`Action`s dynamiques), `MCPSettings.swift` (endpoint, câblage, texte parlé)
+- `Sources/JarvisCore/MemoryStore.swift` (`MemoryFact`, `FileMemoryStore`, plafonds 50 faits / 200 caractères), `MemoryActions.swift` (`remember`, `forget` avec confirmation), `MemoryPrompt.swift` (faits injectés comme données non fiables), `CurrentTimeAction.swift` (`current_time`, Europe/Paris) ; `Sources/Jarvis/MemoryMenuView.swift` — sous-menu « Mémoire » (lister, ajouter, oublier)
 - `docs/plans/phase-N-bench.md` — mesures par phase (latence, coût)
 - `PRD.md` — périmètre et phases ; `memory/decisions.md` — ADR-001
 <!-- /structure:key-files -->

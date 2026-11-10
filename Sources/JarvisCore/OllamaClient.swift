@@ -88,6 +88,8 @@ public struct OllamaClient: Sendable {
         + "Si l'utilisateur demande d'ouvrir une application ou son agenda du jour, appelle l'outil correspondant. "
         + "Si la question porte sur des faits récents, l'actualité, la météo, des prix, des résultats ou tout ce qui se cherche sur le web, "
         + "appelle web_search avec une requête autonome. "
+        + "Pour l'heure ou la date, appelle current_time. "
+        + "Si l'utilisateur demande de retenir ou de mémoriser quelque chose, appelle remember ; s'il demande d'oublier quelque chose, appelle forget. "
         + "Pour la conversation, les explications et les connaissances générales, réponds directement, sans outil."
 
     public let baseURL: URL

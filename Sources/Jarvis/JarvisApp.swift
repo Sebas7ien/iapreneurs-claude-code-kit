@@ -49,7 +49,12 @@ final class AssistantModel {
         }
     }
 
-    private static let baseActions: [any Action] = [OpenAppAction(), TodayAgendaAction(), WebSearchAction()]
+    /// One store shared by the remember/forget actions and the per-turn system prompt.
+    private static let memoryStore = FileMemoryStore()
+    private static let baseActions: [any Action] = [
+        OpenAppAction(), TodayAgendaAction(), WebSearchAction(),
+        CurrentTimeAction(), RememberAction(store: memoryStore), ForgetAction(store: memoryStore),
+    ]
     /// Replaced (never mutated) when Clara OS tools are added or removed. The model is @MainActor, so every
     /// read and write happens on the main actor; `ActionRegistry` is an immutable Sendable value.
     private var registry = ActionRegistry(AssistantModel.baseActions)
@@ -182,7 +187,9 @@ final class AssistantModel {
         if await handlePracticeCommand(text, language: heardLanguage) { return true }
         let language = isPracticing ? "en" : heardLanguage
         let client = OllamaClient(model: OllamaSettings.model())
-        let system = isPracticing ? PracticePrompt.system(level: PracticeSettings.level()) : OllamaClient.systemPrompt
+        let system = isPracticing
+            ? PracticePrompt.system(level: PracticeSettings.level())
+            : MemoryPrompt.system(base: OllamaClient.systemPrompt, facts: Self.memoryStore.facts())
         let tools = isPracticing ? [] : registry.tools
         let messages = history.messages() + [ChatMessage(role: "user", content: text)]
         let (sentences, continuation) = AsyncStream<String>.makeStream()
@@ -539,6 +546,8 @@ struct JarvisApp: App {
             Button("Simuler") { Task { await model.simulate() } }
             Divider()
             SettingsMenuView()
+            Divider()
+            MemoryMenuView()
             Divider()
             OpenRouterKeyView()
             Divider()

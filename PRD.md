@@ -28,6 +28,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - [x] Fenêtre de suivi de 60 s : après une réponse, enchaîner sans « Hey Jarvis » (V4)
 - [ ] Client MCP : interroger Gmail, Calendar, Claude, Clara OS à la voix, lecture + brouillons (V5)
   - [x] Phase 9 : socle client MCP + Clara OS en lecture (Gmail, Calendar, Claude : phases suivantes)
+- [ ] Mémoire locale, heure et météo du lieu mémorisé : « retiens que… », « oublie… », « quelle heure est-il ? », météo sans lieu (V6)
 
 ### Technique
 - [x] App Swift/SwiftUI « menu bar » (icône d'état : écoute / réflexion / parle)
@@ -52,6 +53,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - Aucun envoi automatique d'e-mail ou de message
 - Aucune clé en clair dans le repo ni dans les préférences (Keychain)
 - Voix (STT + TTS) traitée en local ; seul le texte de la requête part vers le cloud
+- Mémoire locale uniquement (JSON dans Application Support/Jarvis, 0600), jamais envoyée au cloud hors requête `web_search`
 - DeepSeek réservé aux demandes non sensibles (serveurs hors UE), jamais les e-mails
 - Réseau : Ollama local, OpenRouter, et (Phase 9) le serveur MCP Clara OS + son serveur d'autorisation OAuth (même origine que l'API Clara, URL saisie dans le menu) ; écoute loopback `127.0.0.1` le temps du consentement OAuth
 - Client MCP : liste blanche d'outils en lecture imposée par le code, jamais d'envoi (`send_*`, SMS, WhatsApp, Telegram refusés) ; sorties MCP jamais envoyées à OpenRouter ni DeepSeek ; jetons OAuth uniquement dans le Keychain
