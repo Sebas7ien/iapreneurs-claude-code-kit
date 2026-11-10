@@ -12,6 +12,8 @@ Assistant vocal de bureau FR/EN pour macOS (app de barre de menus, usage perso).
 7. **Voix anglaise Phonon** : Ollama ≥ 0.40.11, puis `ollama pull phonon`. L'anglais est lu par Phonon (voix `Elodie-Rose`) ; le français reste sur la voix système Aurélie (Enhanced). Si Ollama est coupé ou le modèle absent, Jarvis retombe sur la voix système, sans silence. Interrupteur : menu > « Voix Phonon (anglais) ».
 8. **Optionnel** : menu > « Lancer à la connexion », et clé OpenRouter pour la recherche web.
 
+9. **Clara OS (client MCP, lecture seule)** : menu > « Connecter Clara OS… », saisir l'URL du serveur MCP (`https://<api-clara>/mcp/mcp`), puis accepter l'accès dans le navigateur (OAuth, retour automatique sur `127.0.0.1`). Les jetons vont dans le Keychain (« Déconnecter Clara OS » les efface). Ensuite : « Hey Jarvis, où en est X dans Clara OS ? ». Jarvis ne peut que lire : tout envoi (facture, SMS, WhatsApp…) est refusé par le code, et les réponses de Clara ne sont jamais envoyées à un LLM cloud.
+
 ---
 
 # IAPreneurs Claude Code Kit

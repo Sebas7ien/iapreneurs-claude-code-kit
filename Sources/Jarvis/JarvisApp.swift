@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import JarvisCore
+import os
 import ServiceManagement
 import SwiftUI
 
@@ -48,7 +49,91 @@ final class AssistantModel {
         }
     }
 
-    private let registry = ActionRegistry([OpenAppAction(), TodayAgendaAction(), WebSearchAction()])
+    private static let baseActions: [any Action] = [OpenAppAction(), TodayAgendaAction(), WebSearchAction()]
+    /// Replaced (never mutated) when Clara OS tools are added or removed. The model is @MainActor, so every
+    /// read and write happens on the main actor; `ActionRegistry` is an immutable Sendable value.
+    private var registry = ActionRegistry(AssistantModel.baseActions)
+
+    // MARK: Clara OS (MCP)
+
+    private(set) var isClaraConnected = false
+    private var isConnectingClara = false
+
+    /// Rebuilds the registry: base actions plus Clara OS tools, only if a token is already stored.
+    /// Never prompts and never blocks the app: a server failure just leaves the base actions.
+    private func refreshMCPActions() async {
+        var actions = Self.baseActions
+        if let endpoint = MCPSettings.claraEndpoint() {
+            let session = MCPSettings.makeSession(endpoint: endpoint)
+            let server = MCPServerConfig.claraOS(endpoint: endpoint)
+            actions += await MCPSettings.connectedActions(
+                server: server,
+                isConnected: { await session.isConnected },
+                makeClient: { MCPSettings.makeClient(endpoint: endpoint, session: session) })
+            isClaraConnected = await session.isConnected
+        } else {
+            isClaraConnected = false
+        }
+        registry = ActionRegistry(actions)
+        print("Clara OS: \(isClaraConnected ? "connected" : "not connected"), \(registry.tools.count) tools")
+    }
+
+    private func showAlert(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.addButton(withTitle: "OK")
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        alert.runModal()
+    }
+
+    /// Asks (or confirms) the endpoint URL, then runs the browser OAuth flow.
+    func connectClara() {
+        guard !isConnectingClara else { return }
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
+        field.placeholderString = "https://…/mcp/mcp"
+        field.stringValue = MCPSettings.claraEndpoint()?.absoluteString ?? ""
+        let alert = NSAlert()
+        alert.messageText = "Connecter Clara OS"
+        alert.informativeText = "URL du serveur MCP de Clara OS (https). Le navigateur s'ouvrira pour autoriser Jarvis."
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Connecter")
+        alert.addButton(withTitle: "Annuler")
+        alert.window.initialFirstResponder = field
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard let endpoint = MCPSettings.setClaraEndpoint(field.stringValue) else {
+            showAlert("URL invalide", "Il faut une URL https (http n'est accepté que pour localhost).")
+            return
+        }
+        isConnectingClara = true
+        Task {
+            defer { isConnectingClara = false }
+            do {
+                try await MCPSettings.makeSession(endpoint: endpoint).connect(openURL: { url in
+                    guard await MainActor.run(body: { NSWorkspace.shared.open(url) }) else {
+                        throw MCPOAuthError("Impossible d'ouvrir le navigateur.")
+                    }
+                })
+                await refreshMCPActions()
+                showAlert("Clara OS connecté", "Les outils Clara OS autorisés sont disponibles.")
+            } catch {
+                print("Clara OS connect failed: \(error.localizedDescription)")
+                showAlert("Connexion à Clara OS impossible", error.localizedDescription)
+            }
+        }
+    }
+
+    /// Wipes the Keychain items and removes the MCP actions.
+    func disconnectClara() {
+        let store = KeychainTokenStore(serverID: MCPServerConfig.claraOSID)
+        do { try store.deleteAll() } catch {
+            print("Clara OS disconnect failed: \(error.localizedDescription)")
+            showAlert("Déconnexion incomplète", error.localizedDescription)
+        }
+        registry = ActionRegistry(Self.baseActions)
+        isClaraConnected = false
+    }
 
     /// Spoken yes/no confirmation that listens through the wake pipeline (no wake word needed); nil without active listening.
     private func makeConfirmation(language: String) -> (@Sendable (String) async -> Bool)? {
@@ -101,6 +186,7 @@ final class AssistantModel {
         let tools = isPracticing ? [] : registry.tools
         let messages = history.messages() + [ChatMessage(role: "user", content: text)]
         let (sentences, continuation) = AsyncStream<String>.makeStream()
+        let usedMCP = OSAllocatedUnfairLock(initialState: false)
         let producer = Task { () -> AssistantError? in
             var failure: AssistantError?
             var chunker = SentenceChunker()
@@ -122,11 +208,17 @@ final class AssistantModel {
                     if call.name == "web_search" {
                         continuation.yield(language == "fr" ? "Je cherche sur le web." : "Let me search the web.")
                     }
+                    let isMCP = call.name.hasPrefix(MCPSettings.claraActionPrefix)
+                    if isMCP {
+                        usedMCP.withLock { $0 = true }
+                        continuation.yield(language == "fr" ? "Je regarde dans Clara OS." : "Let me check Clara OS.")
+                    }
                     let result = await registry.execute(
                         name: call.name, arguments: call.arguments, language: language, confirm: makeConfirmation(language: language)
                     )
-                    print("\(elapsed()) action \(call.name) → \(result)")
-                    continuation.yield(result)
+                    // MCP data is untrusted: don't log it, speak only the data (frame stripped), never feed it to an LLM.
+                    print("\(elapsed()) action \(call.name) → \(isMCP ? "<\(result.count) chars>" : result)")
+                    continuation.yield(isMCP ? MCPSettings.spokenText(result) : result)
                 }
             } catch {
                 print("\(elapsed()) LLM error: \(error.localizedDescription)")
@@ -166,7 +258,11 @@ final class AssistantModel {
             print("\(elapsed()) turn failed: \(failure)")
             return false
         }
-        if !spoken.isEmpty { history.record(user: text, assistant: spoken.joined(separator: " ")) }
+        // MCP data is untrusted: it must never come back to the LLM through the history (it could steer web_search).
+        if !spoken.isEmpty {
+            history.record(user: text, assistant: MCPSettings.historyText(
+                spoken: spoken.joined(separator: " "), usedMCP: usedMCP.withLock { $0 }, language: language))
+        }
         print("\(elapsed()) turn done")
         return true
     }
@@ -249,6 +345,7 @@ final class AssistantModel {
 
     init() {
         speaker.warmUp()
+        Task { await refreshMCPActions() }
         Task {
             if await !requestMicAccess() {
                 await announce(.micDenied)
@@ -444,6 +541,12 @@ struct JarvisApp: App {
             SettingsMenuView()
             Divider()
             OpenRouterKeyView()
+            Divider()
+            if model.isClaraConnected {
+                Button("Déconnecter Clara OS") { model.disconnectClara() }
+            } else {
+                Button("Connecter Clara OS…") { model.connectClara() }
+            }
             Divider()
             LaunchAtLoginView()
             Button("Quitter") { NSApplication.shared.terminate(nil) }

@@ -27,6 +27,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - [x] TTS local premium via Ollama Phonon (anglais), repli voix système (V3)
 - [x] Fenêtre de suivi de 60 s : après une réponse, enchaîner sans « Hey Jarvis » (V4)
 - [ ] Client MCP : interroger Gmail, Calendar, Claude, Clara OS à la voix, lecture + brouillons (V5)
+  - [x] Phase 9 : socle client MCP + Clara OS en lecture (Gmail, Calendar, Claude : phases suivantes)
 
 ### Technique
 - [x] App Swift/SwiftUI « menu bar » (icône d'état : écoute / réflexion / parle)
@@ -52,6 +53,8 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - Aucune clé en clair dans le repo ni dans les préférences (Keychain)
 - Voix (STT + TTS) traitée en local ; seul le texte de la requête part vers le cloud
 - DeepSeek réservé aux demandes non sensibles (serveurs hors UE), jamais les e-mails
+- Réseau : Ollama local, OpenRouter, et (Phase 9) le serveur MCP Clara OS + son serveur d'autorisation OAuth (même origine que l'API Clara, URL saisie dans le menu) ; écoute loopback `127.0.0.1` le temps du consentement OAuth
+- Client MCP : liste blanche d'outils en lecture imposée par le code, jamais d'envoi (`send_*`, SMS, WhatsApp, Telegram refusés) ; sorties MCP jamais envoyées à OpenRouter ni DeepSeek ; jetons OAuth uniquement dans le Keychain
 - Anglais et français : conversation fluide dans les deux
 
 ## 6. Success Criteria
@@ -76,6 +79,8 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
   Réserve : « Jarvis » est souvent mal transcrit par Whisper (écoute active à retravailler), voix anglaise à améliorer.
 - **Phase 5 — Packaging** ✅ Terminée le 2026-10-07 : `Jarvis.app` signée ad-hoc, `.pkg` vers /Applications, « Lancer à la connexion »,
   icônes, README d'installation. Réserve : test d'installation propre déclaré par l'utilisateur, non observé par Claude.
+- **Phase 9 — Client MCP vocal (socle + Clara OS)** ✅ Terminée le 2026-11-10 : client HTTP streamable maison, OAuth 2.1 PKCE loopback, jetons Keychain, liste blanche en code, menu « Connecter Clara OS… ». Scénario réel validé sur dev.api.claraos.ai ; refus d'envoi prouvé par les tests, pas à l'exécution (cf docs/plans/phase-9-plan.md).
+
 **V2 (livré le 2026-11-03)** — Mot d'activation « Hey Jarvis » (cf docs/specs/SPEC-2026-10-07-wakeword-mac.md). Réserve : mesure réelle 4/6 au premier coup (5/6 avec « Et Jarvis »), 0 faux positif ; ≥ 9/10 sur 10 essais non démontré, accepté par l'utilisateur.
 **V3 (livré le 2026-11-03)** — TTS Phonon via Ollama, anglais seulement (voix Elodie-Rose) ; français sur la voix système Aurélie Enhanced ; repli voix système (cf docs/specs/SPEC-2026-10-26-tts-phonon-ollama.md)
 **V4 (livré le 2026-11-09)** — Fenêtre de suivi de 60 s après une réponse : commandes sans « Hey Jarvis », relancée à chaque tour réussi (cf docs/plans/phase-8-plan.md)

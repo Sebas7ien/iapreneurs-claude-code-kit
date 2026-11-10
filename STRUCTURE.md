@@ -20,7 +20,8 @@
 - Logique métier dans `JarvisCore` (sans UI, testable) ; `Jarvis` ne fait que du câblage et de l'UI
 - Pipeline voix : wake word (VAD + STT) → STT → routeur d'intentions → LLM (Ollama ou OpenRouter) → TTS
 - Toute action sensible passe par le garde-fou de confirmation vocale (aucune exécution directe)
-- Secrets uniquement dans le Keychain macOS ; aucun accès réseau sauf Ollama local et OpenRouter
+- Secrets uniquement dans le Keychain macOS ; réseau limité à Ollama local, OpenRouter et (Phase 9) le serveur MCP Clara OS configuré par l'utilisateur
+- MCP : `MCPPolicy.authorize` (liste blanche en code) avant tout appel réseau ; sorties MCP encadrées « données non fiables », prononcées mais jamais renvoyées à un LLM
 <!-- /architect:patterns -->
 
 ## Tests
@@ -48,7 +49,7 @@
 - OpenRouter (LLM cloud, `perplexity/sonar`, outil `web_search`) — livré Phase 3 ; clé dans le Keychain (`KeychainSecretStore`), saisie via le menu
 - EventKit (agenda), NSWorkspace / AppleScript (ouvrir des apps) — prévu Phase 2
 - Ollama Phonon (TTS local, `POST /v1/audio/speech`) — V3 en cours ; repli sur la voix système
-- Serveurs MCP (Gmail, Calendar, Claude, Clara OS) — V5 prévue ; config déclarative, liste blanche lecture + brouillons (ADR-004)
+- Serveurs MCP (Gmail, Calendar, Claude, Clara OS) — V5 ; Phase 9 livre Clara OS seul (HTTP streamable `/mcp/mcp`, OAuth 2.1 PKCE + DCR, redirection loopback) ; config déclarative, liste blanche lecture + brouillons (ADR-004)
 <!-- /structure:integrations -->
 
 ## Fichiers clés
@@ -62,6 +63,7 @@
 - `Sources/JarvisCore/SecretStore.swift` — `SecretStore` + `KeychainSecretStore` ; `OpenRouterClient.swift` — client Sonar
 - `Sources/JarvisCore/PracticeMode.swift` — `PracticeCommand` (entrée/sortie du mode par la voix), `PracticePrompt`, `EnglishLevel` ; `ConversationHistory.swift` — fenêtre de 10 tours en RAM, expire après 5 min
 - `Sources/JarvisCore/PracticeSettings.swift`, `OllamaSettings.swift` — réglages `UserDefaults` (niveau, voix FR/EN, modèle Ollama) ; `AssistantError.swift` — erreurs parlées FR/EN + ligne « Dernière erreur » du menu
+- `Sources/JarvisCore/MCPClient.swift` (client HTTP streamable), `MCPOAuth.swift` (PKCE, découverte, DCR, jetons), `MCPLoopbackServer.swift` (callback `127.0.0.1`), `MCPAuthSession.swift` (+ `KeychainTokenStore`, `MCPTokenProvider`), `MCPServerConfig.swift` / `MCPPolicy.swift` (config + liste blanche), `MCPToolAction.swift` (`Action`s dynamiques), `MCPSettings.swift` (endpoint, câblage, texte parlé)
 - `docs/plans/phase-N-bench.md` — mesures par phase (latence, coût)
 - `PRD.md` — périmètre et phases ; `memory/decisions.md` — ADR-001
 <!-- /structure:key-files -->
