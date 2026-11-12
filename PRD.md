@@ -28,6 +28,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 - [x] Fenêtre de suivi de 60 s : après une réponse, enchaîner sans « Hey Jarvis » (V4)
 - [ ] Client MCP : interroger Gmail, Calendar, Claude, Clara OS à la voix, lecture + brouillons (V5)
   - [x] Phase 9 : socle client MCP + Clara OS en lecture (Gmail, Calendar, Claude : phases suivantes)
+  - [ ] Gmail + Calendar via serveur MCP tiers HTTP (lecture + brouillons Gmail, jamais d'envoi)
 - [ ] Mémoire locale, heure et météo du lieu mémorisé : « retiens que… », « oublie… », « quelle heure est-il ? », météo sans lieu (V6)
 
 ### Technique
@@ -86,7 +87,7 @@ français et en anglais (détection automatique), exécute des actions sur le Ma
 **V2 (livré le 2026-11-03)** — Mot d'activation « Hey Jarvis » (cf docs/specs/SPEC-2026-10-07-wakeword-mac.md). Réserve : mesure réelle 4/6 au premier coup (5/6 avec « Et Jarvis »), 0 faux positif ; ≥ 9/10 sur 10 essais non démontré, accepté par l'utilisateur.
 **V3 (livré le 2026-11-03)** — TTS Phonon via Ollama, anglais seulement (voix Elodie-Rose) ; français sur la voix système Aurélie Enhanced ; repli voix système (cf docs/specs/SPEC-2026-10-26-tts-phonon-ollama.md)
 **V4 (livré le 2026-11-09)** — Fenêtre de suivi de 60 s après une réponse : commandes sans « Hey Jarvis », relancée à chaque tour réussi (cf docs/plans/phase-8-plan.md)
-**V5 (en cours)** — Client MCP vocal (cf docs/specs/SPEC-2026-11-09-client-mcp-voice.md)
+**V5 (en cours)** — Client MCP vocal (cf docs/specs/SPEC-2026-11-09-client-mcp-voice.md) ; extension Gmail + Calendar (2026-11-10)
 
 ## 8. Risks & Mitigations
 
