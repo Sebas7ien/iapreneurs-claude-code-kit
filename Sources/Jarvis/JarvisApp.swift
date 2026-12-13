@@ -52,12 +52,18 @@ final class AssistantModel {
     /// One store shared by the remember/forget actions and the per-turn system prompt.
     private static let memoryStore = FileMemoryStore()
     private static let baseActions: [any Action] = [
-        OpenAppAction(), TodayAgendaAction(), WebSearchAction(),
+        OpenAppAction(), TodayAgendaAction(), NextEventAction(), WebSearchAction(),
         CurrentTimeAction(), RememberAction(store: memoryStore), ForgetAction(store: memoryStore),
     ]
     /// Replaced (never mutated) when Clara OS tools are added or removed. The model is @MainActor, so every
     /// read and write happens on the main actor; `ActionRegistry` is an immutable Sendable value.
     private var registry = ActionRegistry(AssistantModel.baseActions)
+    private var claraActions: [any Action] = []
+    private var gmailActions: [any Action] = []
+
+    private func rebuildRegistry() {
+        registry = ActionRegistry(Self.baseActions + claraActions + gmailActions)
+    }
 
     // MARK: Clara OS (MCP)
 
@@ -67,7 +73,7 @@ final class AssistantModel {
     /// Rebuilds the registry: base actions plus Clara OS tools, only if a token is already stored.
     /// Never prompts and never blocks the app: a server failure just leaves the base actions.
     private func refreshMCPActions() async {
-        var actions = Self.baseActions
+        var actions: [any Action] = []
         if let endpoint = MCPSettings.claraEndpoint() {
             let session = MCPSettings.makeSession(endpoint: endpoint)
             let server = MCPServerConfig.claraOS(endpoint: endpoint)
@@ -79,7 +85,8 @@ final class AssistantModel {
         } else {
             isClaraConnected = false
         }
-        registry = ActionRegistry(actions)
+        claraActions = actions
+        rebuildRegistry()
         print("Clara OS: \(isClaraConnected ? "connected" : "not connected"), \(registry.tools.count) tools")
     }
 
@@ -136,8 +143,59 @@ final class AssistantModel {
             print("Clara OS disconnect failed: \(error.localizedDescription)")
             showAlert("Déconnexion incomplète", error.localizedDescription)
         }
-        registry = ActionRegistry(Self.baseActions)
+        claraActions = []
+        rebuildRegistry()
         isClaraConnected = false
+    }
+
+    // MARK: Gmail (local MCP server, no OAuth)
+
+    private(set) var isGmailConnected = false
+
+    /// Exposes the Gmail tools only if the stored local server answers; never prompts.
+    private func refreshGmailActions() async {
+        if let server = MCPSettings.gmailServer() {
+            gmailActions = await MCPSettings.gmailActions(server: server, client: MCPSettings.makeGmailClient(server: server))
+        } else {
+            gmailActions = []
+        }
+        isGmailConnected = !gmailActions.isEmpty
+        rebuildRegistry()
+        print("Gmail: \(isGmailConnected ? "connected" : "not connected"), \(gmailActions.count) tools")
+    }
+
+    /// Asks (or confirms) the local endpoint, stores it, then checks that the server answers.
+    func connectGmail() {
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
+        field.stringValue = (MCPSettings.gmailServer()?.endpoint ?? MCPServerConfig.gmailDefaultEndpoint).absoluteString
+        let alert = NSAlert()
+        alert.messageText = "Connecter Gmail"
+        alert.informativeText = "URL du serveur Gmail MCP local (127.0.0.1 ou localhost uniquement). Lance-le d'abord à la main."
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Connecter")
+        alert.addButton(withTitle: "Annuler")
+        alert.window.initialFirstResponder = field
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard MCPSettings.setGmailEndpoint(field.stringValue) != nil else {
+            showAlert("URL invalide", "Seule une adresse locale est acceptée (127.0.0.1 ou localhost).")
+            return
+        }
+        Task {
+            await refreshGmailActions()
+            if isGmailConnected {
+                showAlert("Gmail connecté", "La lecture et les brouillons Gmail sont disponibles.")
+            } else {
+                showAlert("Serveur Gmail injoignable", "Vérifie que le serveur Gmail MCP tourne à cette adresse.")
+            }
+        }
+    }
+
+    func disconnectGmail() {
+        MCPSettings.clearGmailEndpoint()
+        gmailActions = []
+        rebuildRegistry()
+        isGmailConnected = false
     }
 
     /// Spoken yes/no confirmation that listens through the wake pipeline (no wake word needed); nil without active listening.
@@ -194,6 +252,7 @@ final class AssistantModel {
         let messages = history.messages() + [ChatMessage(role: "user", content: text)]
         let (sentences, continuation) = AsyncStream<String>.makeStream()
         let usedMCP = OSAllocatedUnfairLock(initialState: false)
+        let usedGmail = OSAllocatedUnfairLock(initialState: false)
         let producer = Task { () -> AssistantError? in
             var failure: AssistantError?
             var chunker = SentenceChunker()
@@ -220,12 +279,24 @@ final class AssistantModel {
                         usedMCP.withLock { $0 = true }
                         continuation.yield(language == "fr" ? "Je regarde dans Clara OS." : "Let me check Clara OS.")
                     }
+                    let isGmail = MCPSettings.summarizesResult(registry.action(named: call.name))
+                    if isGmail {
+                        usedGmail.withLock { $0 = true }
+                        continuation.yield(language == "fr" ? "Je regarde dans Gmail." : "Let me check Gmail.")
+                    }
                     let result = await registry.execute(
                         name: call.name, arguments: call.arguments, language: language, confirm: makeConfirmation(language: language)
                     )
                     // MCP data is untrusted: don't log it, speak only the data (frame stripped), never feed it to an LLM.
-                    print("\(elapsed()) action \(call.name) → \(isMCP ? "<\(result.count) chars>" : result)")
-                    continuation.yield(isMCP ? MCPSettings.spokenText(result) : result)
+                    print("\(elapsed()) action \(call.name) → \(isMCP || isGmail ? "<\(result.count) chars>" : result)")
+                    if isGmail {
+                        // Mail content goes only to the local Ollama summarizer (never OpenRouter), and is never spoken raw.
+                        continuation.yield(await MCPSettings.gmailSpokenText(
+                            result, userRequest: text, language: language,
+                            summarize: { try await MCPSummarizer(ollama: client).summarize($0, userRequest: $1) }))
+                    } else {
+                        continuation.yield(isMCP ? MCPSettings.spokenText(result) : result)
+                    }
                 }
             } catch {
                 print("\(elapsed()) LLM error: \(error.localizedDescription)")
@@ -268,7 +339,8 @@ final class AssistantModel {
         // MCP data is untrusted: it must never come back to the LLM through the history (it could steer web_search).
         if !spoken.isEmpty {
             history.record(user: text, assistant: MCPSettings.historyText(
-                spoken: spoken.joined(separator: " "), usedMCP: usedMCP.withLock { $0 }, language: language))
+                spoken: spoken.joined(separator: " "), usedMCP: usedMCP.withLock { $0 },
+                usedGmail: usedGmail.withLock { $0 }, language: language))
         }
         print("\(elapsed()) turn done")
         return true
@@ -353,6 +425,7 @@ final class AssistantModel {
     init() {
         speaker.warmUp()
         Task { await refreshMCPActions() }
+        Task { await refreshGmailActions() }
         Task {
             if await !requestMicAccess() {
                 await announce(.micDenied)
@@ -555,6 +628,11 @@ struct JarvisApp: App {
                 Button("Déconnecter Clara OS") { model.disconnectClara() }
             } else {
                 Button("Connecter Clara OS…") { model.connectClara() }
+            }
+            if model.isGmailConnected {
+                Button("Déconnecter Gmail") { model.disconnectGmail() }
+            } else {
+                Button("Connecter Gmail…") { model.connectGmail() }
             }
             Divider()
             LaunchAtLoginView()

@@ -18,6 +18,9 @@ extension MCPClient: MCPToolCalling {}
 public struct MCPToolAction: Action {
     static let maxOutputCharacters = 4000
     static let maxDescriptionCharacters = 300
+    static let maxPromptFieldCharacters = 80
+    static let gmailServerID = MCPServerConfig.gmailID
+    static let gmailDraftTool = "gmail_create_draft"
 
     private let serverID: String
     private let serverName: String
@@ -29,6 +32,9 @@ public struct MCPToolAction: Action {
     public let description: String
     public let parameters: JSONValue
     public let requiresConfirmation: Bool
+    /// True for Gmail tools: their result is private mailbox content that the caller should route
+    /// through `MCPSummarizer` instead of speaking it raw. Always false for Clara OS.
+    public let summarizeResult: Bool
 
     public init(server: MCPServerConfig, tool: MCPTool, client: some MCPToolCalling) {
         self.init(server: server, tool: tool, client: client, authorizer: MCPPolicy.authorize)
@@ -47,7 +53,10 @@ public struct MCPToolAction: Action {
         self.name = Self.actionName(serverID: server.id, tool: tool.name)
         self.description = Self.cappedDescription(tool.description, server: server.displayName)
         self.parameters = tool.inputSchema
-        self.requiresConfirmation = MCPPolicy.requiresConfirmation(tool.name)
+        let isGmail = server.id == Self.gmailServerID
+        self.summarizeResult = isGmail
+        // Decided by the server and tool name only, never by the arguments.
+        self.requiresConfirmation = MCPPolicy.requiresConfirmation(tool: tool.name, server: server.id)
     }
 
     /// Tools of `server` that `MCPPolicy` allows. Anything else the server lists is dropped.
@@ -59,7 +68,10 @@ public struct MCPToolAction: Action {
     }
 
     public func confirmationPrompt(arguments: [String: JSONValue], language: String) -> String {
-        language == "fr"
+        if serverID == Self.gmailServerID && tool.name == Self.gmailDraftTool {
+            return Self.draftConfirmation(arguments: arguments, language: language)
+        }
+        return language == "fr"
             ? "Je lance « \(tool.name) » sur \(serverName). Tu confirmes ?"
             : "I'm about to run \"\(tool.name)\" on \(serverName). Do you confirm?"
     }
@@ -84,6 +96,24 @@ public struct MCPToolAction: Action {
     }
 
     // MARK: - Helpers
+
+    /// Names the recipient and subject (bounded, single line, never the body) and states that
+    /// nothing is sent. Missing or non-string arguments fall back to a neutral placeholder.
+    static func draftConfirmation(arguments: [String: JSONValue], language: String) -> String {
+        let fr = language == "fr"
+        let to = boundedField(arguments["to"]) ?? (fr ? "un destinataire non précisé" : "an unspecified recipient")
+        let subject = boundedField(arguments["subject"]) ?? (fr ? "sans objet" : "no subject")
+        return fr
+            ? "Je prépare un brouillon pour \(to), objet « \(subject) ». Il ne sera pas envoyé, seulement enregistré en brouillon. Tu confirmes ?"
+            : "I'm about to create a draft to \(to), subject \"\(subject)\". It will not be sent, only saved as a draft. Do you confirm?"
+    }
+
+    private static func boundedField(_ value: JSONValue?) -> String? {
+        guard case .string(let raw)? = value else { return nil }
+        let flat = raw.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+        guard !flat.isEmpty else { return nil }
+        return flat.count > maxPromptFieldCharacters ? String(flat.prefix(maxPromptFieldCharacters)) + "…" : flat
+    }
 
     static func actionName(serverID: String, tool: String) -> String {
         sanitize(serverID) + "_" + sanitize(tool)

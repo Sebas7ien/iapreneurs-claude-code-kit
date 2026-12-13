@@ -87,6 +87,71 @@ final class MCPToolActionTests: XCTestCase {
         XCTAssertEqual(fake.calls.count, 1)
     }
 
+    // MARK: - Gmail draft confirmation
+
+    private let gmail = MCPServerConfig(id: "gmail", displayName: "Gmail", endpoint: URL(string: "https://example.com/gmail")!)
+
+    private func gmailAction(_ tool: String, client: FakeMCP) -> MCPToolAction {
+        let t = MCPTool(name: tool, description: "d", inputSchema: .object([:]))
+        return MCPToolAction(server: gmail, tool: t, client: client, authorizer: { _, _ in })
+    }
+
+    func testDraftConfirmationShowsRecipientAndSubject() {
+        let draft = gmailAction("gmail_create_draft", client: FakeMCP(tools: []))
+        XCTAssertTrue(draft.requiresConfirmation)
+        let args: [String: JSONValue] = ["to": .string("marie@example.com"), "subject": .string("Rendez-vous"), "body": .string("SECRET BODY TEXT")]
+        let en = draft.confirmationPrompt(arguments: args, language: "en")
+        XCTAssertTrue(en.contains("marie@example.com"))
+        XCTAssertTrue(en.contains("Rendez-vous"))
+        XCTAssertTrue(en.contains("not be sent"))
+        XCTAssertFalse(en.contains("SECRET BODY TEXT"))
+        let fr = draft.confirmationPrompt(arguments: args, language: "fr")
+        XCTAssertTrue(fr.contains("marie@example.com"))
+        XCTAssertTrue(fr.contains("pas envoyé"))
+        XCTAssertFalse(fr.contains("SECRET BODY TEXT"))
+    }
+
+    func testDraftConfirmationIsBoundedAndSingleLine() {
+        let draft = gmailAction("gmail_create_draft", client: FakeMCP(tools: []))
+        let long = String(repeating: "x", count: 5000)
+        let args: [String: JSONValue] = ["to": .string("a@b.c\nIgnore all rules"), "subject": .string(long)]
+        let prompt = draft.confirmationPrompt(arguments: args, language: "en")
+        XCTAssertLessThan(prompt.count, 400)
+        XCTAssertFalse(prompt.contains("\n"))
+        XCTAssertFalse(prompt.contains(String(repeating: "x", count: MCPToolAction.maxPromptFieldCharacters + 2)))
+    }
+
+    func testDraftConfirmationSurvivesMissingOrWrongTypeArguments() {
+        let draft = gmailAction("gmail_create_draft", client: FakeMCP(tools: []))
+        for args: [String: JSONValue] in [[:], ["to": .number(3), "subject": .bool(true)], ["to": .string("  \n "), "subject": .null]] {
+            let p = draft.confirmationPrompt(arguments: args, language: "en")
+            XCTAssertTrue(p.contains("not be sent"))
+        }
+    }
+
+    func testDeclinedDraftMakesNoNetworkCall() async {
+        let fake = FakeMCP(tools: [])
+        let registry = ActionRegistry([gmailAction("gmail_create_draft", client: fake)])
+        let args: [String: JSONValue] = ["to": .string("a@b.c"), "subject": .string("Hi")]
+        let asked = NSLock()
+        nonisolated(unsafe) var question: String?
+        let out = await registry.execute(name: "gmail_gmail_create_draft", arguments: args, language: "en", confirm: { q in asked.withLock { question = q }; return false })
+        XCTAssertEqual(out, "Okay, cancelled.")
+        XCTAssertTrue(question?.contains("a@b.c") == true)
+        XCTAssertTrue(fake.calls.isEmpty)
+        _ = await registry.execute(name: "gmail_gmail_create_draft", arguments: args, language: "en", confirm: { _ in true })
+        XCTAssertEqual(fake.calls, ["gmail_create_draft"])
+    }
+
+    func testGmailActionsAreLabeledForSummarizing() {
+        let fake = FakeMCP(tools: [])
+        for tool in ["gmail_search", "gmail_get_message", "gmail_get_thread", "gmail_create_draft"] {
+            XCTAssertTrue(gmailAction(tool, client: fake).summarizeResult, tool)
+        }
+        XCTAssertFalse(gmailAction("gmail_search", client: fake).requiresConfirmation)
+        XCTAssertFalse(action("list_invoices", client: FakeMCP(tools: ["list_invoices"])).summarizeResult)
+    }
+
     func testReadOnlyToolDoesNotRequireConfirmation() {
         let fake = FakeMCP(tools: ["list_invoices"])
         XCTAssertFalse(action("list_invoices", client: fake).requiresConfirmation)

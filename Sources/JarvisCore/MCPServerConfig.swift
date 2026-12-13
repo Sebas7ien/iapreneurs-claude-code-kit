@@ -23,4 +23,17 @@ public extension MCPServerConfig {
     static func claraOS(endpoint: URL) -> MCPServerConfig {
         MCPServerConfig(id: claraOSID, displayName: "Clara OS", endpoint: endpoint)
     }
+
+    static let gmailID = "gmail"
+    static let gmailDefaultEndpoint = URL(string: "http://127.0.0.1:8811/mcp")!
+
+    /// Local Gmail MCP server (no OAuth on the Jarvis side). Loopback only: returns nil for any
+    /// non-loopback host so mail content can never be routed to a remote endpoint.
+    static func gmail(endpoint: URL = gmailDefaultEndpoint) -> MCPServerConfig? {
+        guard let scheme = endpoint.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = endpoint.host?.lowercased(),
+              ["127.0.0.1", "localhost", "::1"].contains(host)
+        else { return nil }
+        return MCPServerConfig(id: gmailID, displayName: "Gmail", endpoint: endpoint)
+    }
 }

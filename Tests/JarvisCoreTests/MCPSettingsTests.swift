@@ -101,4 +101,82 @@ final class MCPSettingsTests: XCTestCase {
         // Non-message JSON and plain text are left alone.
         XCTAssertEqual(MCPSettings.spokenText(MCPToolAction.wrap(#"{"count": 3}"#, server: "claraos")), #"{"count": 3}"#)
     }
+
+    // MARK: Gmail
+
+    private struct GmailFake: MCPToolCalling {
+        func listTools() async throws -> [MCPTool] {
+            ["gmail_search", "gmail_modify_labels", "gmail_send"].map { MCPTool(name: $0, description: "d", inputSchema: .object([:])) }
+        }
+        func callTool(name: String, arguments: [String: JSONValue]) async throws -> MCPToolResult {
+            MCPToolResult(text: "x", isError: false)
+        }
+    }
+
+    func testGmailEndpointLoopbackOnly() {
+        let suite = "mcp-gmail-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertNil(MCPSettings.gmailServer(defaults: defaults))
+        XCTAssertNil(MCPSettings.setGmailEndpoint("http://evil.example.com/mcp", defaults: defaults))
+        XCTAssertNil(MCPSettings.setGmailEndpoint("https://api.example.com/mcp", defaults: defaults))
+        XCTAssertNil(MCPSettings.setGmailEndpoint("garbage", defaults: defaults))
+        XCTAssertNil(MCPSettings.setGmailEndpoint("http://user:pw@127.0.0.1:8811/mcp", defaults: defaults))
+        XCTAssertNil(MCPSettings.gmailServer(defaults: defaults))
+        XCTAssertNotNil(MCPSettings.setGmailEndpoint(" http://localhost:9000/mcp ", defaults: defaults))
+        XCTAssertEqual(MCPSettings.gmailServer(defaults: defaults)?.endpoint.absoluteString, "http://localhost:9000/mcp")
+        XCTAssertEqual(defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("mcpGmail") }, [MCPSettings.gmailEndpointKey])
+        MCPSettings.clearGmailEndpoint(defaults: defaults)
+        XCTAssertNil(MCPSettings.gmailServer(defaults: defaults))
+    }
+
+    func testGmailNoServerMeansNoTools() async {
+        let server = MCPServerConfig.gmail()!
+        let actions = await MCPSettings.gmailActions(server: server, client: FailingClient())
+        XCTAssertTrue(actions.isEmpty)
+    }
+
+    func testGmailToolsFilteredByPolicy() async {
+        let actions = await MCPSettings.gmailActions(server: MCPServerConfig.gmail()!, client: GmailFake())
+        XCTAssertEqual(actions.map(\.name), ["gmail_gmail_search"])
+        XCTAssertTrue(MCPSettings.summarizesResult(actions.first))
+        // Clara results are not summarized; a server of another id never gets Gmail tools.
+        let clara = MCPServerConfig.claraOS(endpoint: URL(string: "https://example.com/mcp")!)
+        let none = await MCPSettings.gmailActions(server: clara, client: GmailFake())
+        XCTAssertTrue(none.isEmpty)
+        let claraAction = MCPToolAction(server: clara, tool: MCPTool(name: "tasks_list", description: "d", inputSchema: .object([:])), client: GmailFake())
+        XCTAssertFalse(MCPSettings.summarizesResult(claraAction))
+        XCTAssertFalse(MCPSettings.summarizesResult(nil))
+    }
+
+    func testGmailSummaryApplied() async {
+        let wrapped = MCPToolAction.wrap("Mail from Bob: lunch at noon", server: "gmail")
+        let spoken = await MCPSettings.gmailSpokenText(wrapped, userRequest: "mes mails", language: "fr") { text, request in
+            XCTAssertEqual(text, "Mail from Bob: lunch at noon")
+            XCTAssertEqual(request, "mes mails")
+            return "Bob propose un déjeuner."
+        }
+        XCTAssertEqual(spoken, "Bob propose un déjeuner.")
+    }
+
+    func testGmailSummaryFailureNeverSpeaksRawMail() async {
+        let wrapped = MCPToolAction.wrap("SECRET mail body", server: "gmail")
+        let failed = await MCPSettings.gmailSpokenText(wrapped, userRequest: nil, language: "fr") { _, _ in throw MCPSummarizerError.cloudModel }
+        let empty = await MCPSettings.gmailSpokenText(wrapped, userRequest: nil, language: "en") { _, _ in "" }
+        XCTAssertFalse(failed.contains("SECRET"))
+        XCTAssertFalse(empty.contains("SECRET"))
+        XCTAssertFalse(failed.isEmpty)
+        XCTAssertFalse(empty.isEmpty)
+        // Fixed unframed sentences are spoken as is, without calling the summarizer.
+        let error = await MCPSettings.gmailSpokenText("Je n'arrive pas à joindre Gmail.", userRequest: nil, language: "fr") { _, _ in
+            XCTFail("must not summarize"); return ""
+        }
+        XCTAssertEqual(error, "Je n'arrive pas à joindre Gmail.")
+    }
+
+    func testGmailHistoryIsNeutralAndClaraUnchanged() {
+        XCTAssertEqual(MCPSettings.historyText(spoken: "Bob propose un déjeuner.", usedMCP: false, usedGmail: true, language: "fr"), "[résultat Gmail résumé à l'oral]")
+        XCTAssertEqual(MCPSettings.historyText(spoken: "x", usedMCP: true, usedGmail: false, language: "fr"), "J'ai lu la réponse de Clara OS à voix haute.")
+        XCTAssertEqual(MCPSettings.historyText(spoken: "Il fait beau.", usedMCP: false, usedGmail: false, language: "fr"), "Il fait beau.")
+    }
 }

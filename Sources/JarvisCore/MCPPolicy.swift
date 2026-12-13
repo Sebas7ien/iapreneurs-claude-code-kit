@@ -23,26 +23,50 @@ public enum MCPPolicy {
             "tasks_list",
             "contacts_search",
         ],
+        // Local Gmail MCP server (Arshdeep54/gmail-mcp). Read tools plus draft creation only.
+        // gmail_list_labels (harmless but out of scope) and gmail_modify_labels (write) are absent.
+        MCPServerConfig.gmailID: [
+            "gmail_search",
+            "gmail_get_message",
+            "gmail_get_thread",
+            "gmail_create_draft",
+        ],
     ]
 
-    /// Tools that must be confirmed by voice before the network call.
-    private static let confirmationRequired: Set<String> = ["create_draft"]
+    /// Tools that must be confirmed by voice before the network call, per server.
+    private static let confirmationRequired: [String: Set<String>] = [
+        MCPServerConfig.claraOSID: ["create_draft"],
+        MCPServerConfig.gmailID: ["gmail_create_draft"],
+    ]
 
     /// Substrings that mark an outbound/sending tool. Rejected even if allowlisted.
     private static let sendMarkers = ["send", "reply", "forward"]
+
+    /// Substrings that mark a modifying/destructive tool (update, delete, trash, label changes).
+    /// Second barrier, rejected even if allowlisted.
+    private static let mutationMarkers = ["update", "delete", "trash", "remove", "modify"]
 
     public static func allowedTools(for serverID: String) -> Set<String> {
         allowlists[serverID] ?? []
     }
 
+    public static func requiresConfirmation(tool: String, server: String) -> Bool {
+        confirmationRequired[server]?.contains(tool) ?? false
+    }
+
+    /// Server-agnostic variant kept for callers that do not know the server yet: true if ANY
+    /// server requires confirmation for `tool` (fails safe).
     public static func requiresConfirmation(_ tool: String) -> Bool {
-        confirmationRequired.contains(tool)
+        confirmationRequired.values.contains { $0.contains(tool) }
     }
 
     /// Pure check (no I/O). Throws unless `tool` is allowlisted for `server` and is not send-like.
     public static func authorize(tool: String, server: String) throws {
         if isSendLike(tool) {
             throw MCPPolicyError(message: "Sending messages is not allowed.")
+        }
+        if isMutationLike(tool) {
+            throw MCPPolicyError(message: "Modifying or deleting is not allowed.")
         }
         guard allowedTools(for: server).contains(tool) else {
             throw MCPPolicyError(message: "That action is not allowed on this server.")
@@ -57,5 +81,10 @@ public enum MCPPolicy {
     static func isSendLike(_ tool: String) -> Bool {
         let lowered = tool.lowercased()
         return sendMarkers.contains { lowered.contains($0) }
+    }
+
+    static func isMutationLike(_ tool: String) -> Bool {
+        let lowered = tool.lowercased()
+        return mutationMarkers.contains { lowered.contains($0) }
     }
 }

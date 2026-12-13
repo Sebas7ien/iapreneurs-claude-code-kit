@@ -20,8 +20,8 @@
 - Logique métier dans `JarvisCore` (sans UI, testable) ; `Jarvis` ne fait que du câblage et de l'UI
 - Pipeline voix : wake word (VAD + STT) → STT → routeur d'intentions → LLM (Ollama ou OpenRouter) → TTS
 - Toute action sensible passe par le garde-fou de confirmation vocale (aucune exécution directe)
-- Secrets uniquement dans le Keychain macOS ; réseau limité à Ollama local, OpenRouter et (Phase 9) le serveur MCP Clara OS configuré par l'utilisateur
-- MCP : `MCPPolicy.authorize` (liste blanche en code) avant tout appel réseau ; sorties MCP encadrées « données non fiables », prononcées mais jamais renvoyées à un LLM
+- Secrets uniquement dans le Keychain macOS ; réseau limité à Ollama local, OpenRouter (Phase 9) le serveur MCP Clara OS configuré par l'utilisateur et (Phase 11) un serveur Gmail MCP local en loopback
+- MCP : `MCPPolicy.authorize` (liste blanche en code) avant tout appel réseau ; sorties MCP encadrées « données non fiables », prononcées mais jamais renvoyées à un LLM, sauf Gmail : résumé par `MCPSummarizer` (Ollama local, sans outils), ligne neutre dans l'historique
 <!-- /architect:patterns -->
 
 ## Tests

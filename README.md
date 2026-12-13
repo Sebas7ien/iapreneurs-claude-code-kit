@@ -13,6 +13,19 @@ Assistant vocal de bureau FR/EN pour macOS (app de barre de menus, usage perso).
 8. **Optionnel** : menu > « Lancer à la connexion », et clé OpenRouter pour la recherche web.
 
 9. **Clara OS (client MCP, lecture seule)** : menu > « Connecter Clara OS… », saisir l'URL du serveur MCP (`https://<api-clara>/mcp/mcp`), puis accepter l'accès dans le navigateur (OAuth, retour automatique sur `127.0.0.1`). Les jetons vont dans le Keychain (« Déconnecter Clara OS » les efface). Ensuite : « Hey Jarvis, où en est X dans Clara OS ? ». Jarvis ne peut que lire : tout envoi (facture, SMS, WhatsApp…) est refusé par le code, et les réponses de Clara ne sont jamais envoyées à un LLM cloud.
+10. **Gmail (serveur MCP local, lecture et brouillons)** : Jarvis ne lance pas le serveur, c'est à toi de le faire. Python 3.10+ requis.
+    - Console Google : activer l'API Gmail, créer un client OAuth « Desktop app », télécharger `credentials.json`, passer l'écran de consentement « In production » (sinon le jeton expire au bout de 7 jours).
+    - Installation, hors de ce repo :
+      ```sh
+      git clone https://github.com/Arshdeep54/gmail-mcp && cd gmail-mcp && git checkout 529a9e7
+      python3 -m venv .venv && source .venv/bin/activate && pip install -e .
+      mkdir -p secrets   # y placer credentials.json
+      export GMAIL_MCP_CREDENTIALS="$PWD/secrets/credentials.json" GMAIL_MCP_TOKEN="$PWD/secrets/token.json"
+      python authorize.py && chmod 600 secrets/*.json
+      ```
+    - Lancement (mêmes variables exportées) : `uvicorn gmail_mcp.http_app:app --host 127.0.0.1 --port 8811`. Toujours `127.0.0.1` : le serveur n'a pas d'authentification (ne pas activer `GMAIL_MCP_ENABLE_OAUTH`).
+    - Dans Jarvis : menu > « Connecter Gmail… », garder `http://127.0.0.1:8811/mcp`. Ensuite : « Hey Jarvis, mails non lus ? ».
+    - Jarvis lit et prépare des brouillons (après confirmation vocale), n'envoie jamais. Le jeton Google est en clair dans `secrets/token.json` ; le serveur journalise le début des arguments (requêtes, brouillons).
 
 ---
 
