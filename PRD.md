@@ -1,4 +1,4 @@
-# PRD — jarvis-anglais
+# PRD — jarvis-app
 
 **Niveau** : STANDARD
 

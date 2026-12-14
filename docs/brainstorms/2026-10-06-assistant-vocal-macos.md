@@ -1,4 +1,4 @@
-# Brainstorm : assistant vocal macOS bilingue (jarvis-anglais)
+# Brainstorm : assistant vocal macOS bilingue (jarvis-app)
 
 ## Idée en 1 phrase
 Un assistant vocal natif macOS, à écoute active en continu, qui converse en français et en anglais (détection automatique de la langue), exécute des actions sur le Mac et répond à voix haute, avec un LLM local (Ollama) par défaut et un LLM cloud en renfort.

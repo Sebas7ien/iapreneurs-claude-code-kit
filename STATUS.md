@@ -1,4 +1,4 @@
-# STATUS — jarvis-anglais
+# STATUS — jarvis-app
 
 > Fichier maintenu UNIQUEMENT par `/close`. Ne pas éditer à la main.
 
